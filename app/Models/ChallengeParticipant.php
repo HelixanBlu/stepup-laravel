@@ -12,6 +12,8 @@ class ChallengeParticipant extends Model
 
     protected $table = 'challenge_participants';
 
+    protected $primaryKey = 'challenge_participant_id';
+
     protected $fillable = [
         'challenge_id',
         'user_id',

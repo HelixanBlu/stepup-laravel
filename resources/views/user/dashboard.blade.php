@@ -100,7 +100,7 @@
                         <p class="text-xs text-gray-500">Join dan update progressmu</p>
                     </div>
                 </a>
-                <a href="{{ route('user.community.index') }}"
+                <a href="{{ route('user.socials.index') }}"
                    class="flex items-center gap-4 rounded-2xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 p-4 shadow-sm hover:shadow-md transition-shadow">
                     <div class="w-10 h-10 rounded-xl bg-pink-100 dark:bg-pink-900/30 flex items-center justify-center text-xl shrink-0">👥</div>
                     <div>

@@ -39,7 +39,7 @@
                     $bisaRedeem = ($reward->stok > 0) && ((auth()->user()->poin ?? 0) >= $reward->poin);
                 @endphp
                 <article class="reward-card flex flex-col rounded-2xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 shadow-sm overflow-hidden transition-all hover:shadow-md"
-                         id="reward-card-{{ $reward->id_reward }}"
+                         id="reward-card-{{ $reward->reward_id }}"
                          data-poin="{{ $reward->poin }}"
                          data-stok="{{ $reward->stok }}">
 
@@ -73,15 +73,15 @@
                             </div>
                             <span class="inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium
                                 {{ $reward->stok > 0 ? 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400' : 'bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400' }}"
-                                  id="stok-badge-{{ $reward->id_reward }}">
-                                Stok: <span id="stok-{{ $reward->id_reward }}">{{ $reward->stok }}</span>
+                                  id="stok-badge-{{ $reward->reward_id }}">
+                                Stok: <span id="stok-{{ $reward->reward_id }}">{{ $reward->stok }}</span>
                             </span>
                         </div>
 
                         {{-- Redeem Button --}}
                         <button
-                            id="btn-redeem-{{ $reward->id_reward }}"
-                            onclick="openRedeemModal({{ $reward->id_reward }}, '{{ addslashes($reward->name_reward) }}', {{ $reward->poin }})"
+                            id="btn-redeem-{{ $reward->reward_id }}"
+                            onclick="openRedeemModal({{ $reward->reward_id }}, '{{ addslashes($reward->name_reward) }}', {{ $reward->poin }})"
                             @if(!$bisaRedeem) disabled @endif
                             class="w-full rounded-xl py-2.5 text-sm font-semibold transition-all
                                 {{ $bisaRedeem

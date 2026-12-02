@@ -52,7 +52,7 @@
             <tbody class="divide-y divide-gray-200 dark:divide-gray-700">
                 @forelse($users as $user)
                     <tr class="hover:bg-gray-50 dark:hover:bg-gray-700/30 transition-colors">
-                        <td class="px-6 py-4 text-sm text-gray-500">{{ $user->id }}</td>
+                        <td class="px-6 py-4 text-sm text-gray-500">{{ $user->user_id }}</td>
                         <td class="px-6 py-4">
                             <div class="flex items-center gap-3">
                                 <div class="w-8 h-8 rounded-full bg-indigo-100 dark:bg-indigo-900/40 flex items-center justify-center text-indigo-600 dark:text-indigo-400 font-semibold text-sm shrink-0">
@@ -87,7 +87,7 @@
                                    class="rounded-md bg-indigo-50 px-2.5 py-1.5 text-xs font-medium text-indigo-700 hover:bg-indigo-100 dark:bg-indigo-900/20 dark:text-indigo-400 dark:hover:bg-indigo-900/40 transition-colors">
                                     Edit
                                 </a>
-                                @if($user->id !== auth()->id())
+                                @if($user->user_id !== auth()->id())
                                     <form method="POST" action="{{ route('admin.users.destroy', $user) }}"
                                           onsubmit="return confirm('Hapus user {{ $user->name }}?')">
                                         @csrf

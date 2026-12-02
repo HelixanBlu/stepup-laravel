@@ -30,7 +30,7 @@ class ProfileController extends Controller
             'success' => true,
             'message' => 'Profil berhasil diambil',
             'data' => [
-                'id' => $user->id,
+                'id' => $user->user_id,
                 'name' => $user->name,
                 'email' => $user->email,
                 'role' => $user->role,

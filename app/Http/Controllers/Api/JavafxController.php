@@ -3,9 +3,9 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
-use App\Models\Community;
 use App\Models\Redemption;
 use App\Models\Reward;
+use App\Models\Social;
 use App\Models\User;
 use App\Services\RedemptionService;
 use Illuminate\Http\JsonResponse;
@@ -44,7 +44,7 @@ class JavafxController extends Controller
             'success' => true,
             'message' => 'Login berhasil',
             'data' => [
-                'id' => $user->id,
+                'id' => $user->user_id,
                 'name' => $user->name,
                 'email' => $user->email,
                 'role' => $user->role,
@@ -75,7 +75,7 @@ class JavafxController extends Controller
             'success' => true,
             'message' => 'Registrasi berhasil',
             'data' => [
-                'id' => $user->id,
+                'id' => $user->user_id,
                 'name' => $user->name,
                 'email' => $user->email,
                 'role' => $user->role,
@@ -89,7 +89,7 @@ class JavafxController extends Controller
 
     public function usersGet(): JsonResponse
     {
-        $users = User::orderByDesc('id')->get(['id', 'name', 'email', 'role', 'status', 'poin', 'foto_profile', 'created_at']);
+        $users = User::orderByDesc('user_id')->get(['user_id', 'name', 'email', 'role', 'status', 'poin', 'foto_profile', 'created_at']);
 
         return response()->json([
             'success' => true,
@@ -148,14 +148,14 @@ class JavafxController extends Controller
 
     public function communityGet(): JsonResponse
     {
-        $posts = Community::with('user:id,name,foto_profile')
+        $posts = Social::with('user:user_id,name,foto_profile')
             ->withCount('comments')
             ->orderByDesc('created_at')
             ->get();
 
         return response()->json([
             'success' => true,
-            'message' => 'Data community berhasil diambil',
+            'message' => 'Data socials berhasil diambil',
             'data' => $posts,
         ]);
     }
@@ -163,21 +163,21 @@ class JavafxController extends Controller
     public function communityPost(Request $request): JsonResponse
     {
         $validated = $request->validate([
-            'user_id' => ['required', 'integer', 'exists:users,id'],
+            'user_id' => ['required', 'integer', 'exists:users,user_id'],
             'deskripsi' => ['nullable', 'string'],
             'langkah' => ['nullable', 'integer', 'min:0'],
             'jarak' => ['nullable', 'numeric', 'min:0'],
             'kalori' => ['nullable', 'integer', 'min:0'],
         ]);
 
-        $post = Community::create($validated);
+        $post = Social::create($validated);
 
         return response()->json(['success' => true, 'message' => 'Post berhasil dibuat', 'data' => $post], 201);
     }
 
     public function communityUpdate(Request $request): JsonResponse
     {
-        $post = Community::find($request->input('id'));
+        $post = Social::find($request->input('social_id') ?? $request->input('id'));
 
         if (! $post) {
             return response()->json(['success' => false, 'message' => 'Post tidak ditemukan'], 404);
@@ -190,7 +190,7 @@ class JavafxController extends Controller
 
     public function communityDelete(Request $request): JsonResponse
     {
-        $post = Community::find($request->input('id'));
+        $post = Social::find($request->input('social_id') ?? $request->input('id'));
 
         if (! $post) {
             return response()->json(['success' => false, 'message' => 'Post tidak ditemukan'], 404);
@@ -207,7 +207,7 @@ class JavafxController extends Controller
 
     public function rewardsGet(): JsonResponse
     {
-        $rewards = Reward::orderByDesc('id_reward')->get();
+        $rewards = Reward::orderByDesc('reward_id')->get();
 
         return response()->json(['success' => true, 'message' => 'Data rewards berhasil diambil', 'data' => $rewards]);
     }
@@ -228,7 +228,7 @@ class JavafxController extends Controller
 
     public function rewardsUpdate(Request $request): JsonResponse
     {
-        $reward = Reward::find($request->input('id_reward'));
+        $reward = Reward::find($request->input('reward_id') ?? $request->input('id_reward'));
 
         if (! $reward) {
             return response()->json(['success' => false, 'message' => 'Reward tidak ditemukan'], 404);
@@ -241,7 +241,7 @@ class JavafxController extends Controller
 
     public function rewardsDelete(Request $request): JsonResponse
     {
-        $reward = Reward::find($request->input('id_reward'));
+        $reward = Reward::find($request->input('reward_id') ?? $request->input('id_reward'));
 
         if (! $reward) {
             return response()->json(['success' => false, 'message' => 'Reward tidak ditemukan'], 404);
@@ -255,8 +255,8 @@ class JavafxController extends Controller
     public function rewardsRedeem(Request $request): JsonResponse
     {
         $validated = $request->validate([
-            'user_id' => ['required', 'integer', 'exists:users,id'],
-            'reward_id' => ['required', 'integer', 'exists:rewards,id_reward'],
+            'user_id' => ['required', 'integer', 'exists:users,user_id'],
+            'reward_id' => ['required', 'integer', 'exists:rewards,reward_id'],
         ]);
 
         $user = User::find($validated['user_id']);
@@ -283,7 +283,7 @@ class JavafxController extends Controller
     {
         $userId = $request->input('user_id');
         $redemptions = Redemption::where('user_id', $userId)
-            ->with('reward:id_reward,name_reward,gambar')
+            ->with('reward:reward_id,name_reward,gambar')
             ->orderByDesc('tanggal_redeem')
             ->get();
 

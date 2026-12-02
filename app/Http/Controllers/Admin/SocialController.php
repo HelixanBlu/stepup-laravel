@@ -3,37 +3,37 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
-use App\Models\Community;
+use App\Models\Social;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
 
-class CommunityController extends Controller
+class SocialController extends Controller
 {
     public function index(Request $request): View
     {
-        $posts = Community::query()
-            ->with('user:id,name')
+        $posts = Social::query()
+            ->with('user:user_id,name')
             ->withCount('comments')
             ->when($request->filled('search'), function ($query) use ($request) {
                 $query->where('deskripsi', 'like', '%'.$request->string('search')->trim().'%');
             })
-            ->orderByDesc('id')
+            ->orderByDesc('social_id')
             ->get();
 
-        return view('admin.community.index', compact('posts'));
+        return view('admin.socials.index', compact('posts'));
     }
 
-    public function destroy(Community $community): RedirectResponse
+    public function destroy(Social $social): RedirectResponse
     {
-        if ($community->gambar) {
-            Storage::disk('public')->delete($community->gambar);
+        if ($social->gambar) {
+            Storage::disk('public')->delete($social->gambar);
         }
 
-        $community->delete();
+        $social->delete();
 
-        return redirect()->route('admin.community.index')
+        return redirect()->route('admin.socials.index')
             ->with('success', 'Post Socials berhasil dihapus.');
     }
 }

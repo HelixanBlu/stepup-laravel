@@ -160,8 +160,8 @@ class ChallengeController extends Controller
     public function join(Request $request): JsonResponse
     {
         $validated = $request->validate([
-            'challenge_id' => ['required', 'integer', 'exists:challenges,id'],
-            'user_id' => ['required', 'integer', 'exists:users,id'],
+            'challenge_id' => ['required', 'integer', 'exists:challenges,challenge_id'],
+            'user_id' => ['required', 'integer', 'exists:users,user_id'],
         ]);
 
         $exists = ChallengeParticipant::where('challenge_id', $validated['challenge_id'])
@@ -195,8 +195,8 @@ class ChallengeController extends Controller
     public function logProgress(Request $request): JsonResponse
     {
         $validated = $request->validate([
-            'challenge_id' => ['required', 'integer', 'exists:challenges,id'],
-            'user_id' => ['required', 'integer', 'exists:users,id'],
+            'challenge_id' => ['required', 'integer', 'exists:challenges,challenge_id'],
+            'user_id' => ['required', 'integer', 'exists:users,user_id'],
             'progress' => ['required', 'integer', 'min:0'],
         ]);
 

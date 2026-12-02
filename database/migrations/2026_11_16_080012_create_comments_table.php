@@ -13,7 +13,7 @@ return new class extends Migration
     {
         Schema::create('comments', function (Blueprint $table) {
             $table->id('comment_id');
-            $table->foreignId('community_id')->constrained('community', 'community_id')->cascadeOnDelete();
+            $table->foreignId('social_id')->constrained('socials', 'social_id')->cascadeOnDelete();
             $table->foreignId('user_id')->nullable()->constrained('users', 'user_id')->cascadeOnDelete();
             $table->string('nama_user', 100)->default('User');
             $table->text('komentar');

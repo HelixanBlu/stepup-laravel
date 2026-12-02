@@ -12,16 +12,17 @@ class Comment extends Model
 
     protected $table = 'comments';
 
+    protected $primaryKey = 'comment_id';
+
     protected $fillable = [
-        'community_id',
+        'social_id',
         'user_id',
-        'nama_user',
         'komentar',
     ];
 
-    public function community(): BelongsTo
+    public function social(): BelongsTo
     {
-        return $this->belongsTo(Community::class, 'community_id');
+        return $this->belongsTo(Social::class, 'social_id');
     }
 
     public function user(): BelongsTo

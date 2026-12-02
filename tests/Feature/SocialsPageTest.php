@@ -7,7 +7,7 @@ test('socials keeps posting and commenting available without badges or collectio
     $user = User::factory()->create();
 
     $this->actingAs($user)
-        ->get(route('user.community.index'))
+        ->get(route('user.socials.index'))
         ->assertOk()
         ->assertSee('Socials')
         ->assertSee('Komentar');

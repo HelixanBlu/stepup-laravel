@@ -53,9 +53,9 @@
         </p>
 
         <x-layouts.sidebar-link
-            :href="route('admin.community.index')"
+            :href="route('admin.socials.index')"
             icon="community"
-            :active="request()->routeIs('admin.community.*')"
+            :active="request()->routeIs('admin.socials.*')"
         >Socials</x-layouts.sidebar-link>
 
     </nav>

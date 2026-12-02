@@ -12,7 +12,7 @@ class Challenge extends Model
 
     protected $table = 'challenges';
 
-    protected $primaryKey = 'id';
+    protected $primaryKey = 'challenge_id';
 
     public $incrementing = true;
 
@@ -27,7 +27,6 @@ class Challenge extends Model
         'goal_value',
         'reward_points',
         'badge_reward',
-        'participant_count',
         'start_date',
         'end_date',
         'status',
@@ -36,7 +35,6 @@ class Challenge extends Model
     protected $casts = [
         'goal_value' => 'integer',
         'reward_points' => 'integer',
-        'participant_count' => 'integer',
         'start_date' => 'date',
         'end_date' => 'date',
     ];

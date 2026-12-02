@@ -66,7 +66,7 @@
             </div>
         </a>
 
-        <a href="{{ route('admin.community.index') }}"
+        <a href="{{ route('admin.socials.index') }}"
            class="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 p-5 shadow-sm hover:shadow-md transition-shadow flex items-center gap-4">
             <div class="w-10 h-10 rounded-lg bg-pink-100 dark:bg-pink-900/30 flex items-center justify-center">
                 <svg class="w-5 h-5 text-pink-600 dark:text-pink-400" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">

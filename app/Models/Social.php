@@ -7,11 +7,13 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
-class Community extends Model
+class Social extends Model
 {
     use HasFactory;
 
-    protected $table = 'community';
+    protected $table = 'socials';
+
+    protected $primaryKey = 'social_id';
 
     protected $fillable = [
         'deskripsi',
@@ -35,6 +37,6 @@ class Community extends Model
 
     public function comments(): HasMany
     {
-        return $this->hasMany(Comment::class, 'community_id');
+        return $this->hasMany(Comment::class, 'social_id');
     }
 }

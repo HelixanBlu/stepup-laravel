@@ -134,7 +134,7 @@ const CSRF = document.querySelector('meta[name=csrf-token]').content;
 // LOAD POSTS
 // =====================
 function loadPosts() {
-    fetch('{{ route('user.community.posts') }}')
+    fetch('{{ route('user.socials.posts') }}')
         .then(r => r.json())
         .then(data => {
             const container = document.getElementById('postContainer');
@@ -148,7 +148,7 @@ function loadPosts() {
 
 function renderPost(post) {
     const gambarHtml = post.gambar
-        ? `<img src="{{ asset('uploads/community') }}/${post.gambar}" alt="foto" class="mt-3 w-full rounded-xl max-h-80 object-cover">`
+        ? `<img src="{{ asset('uploads/socials') }}/${post.gambar}" alt="foto" class="mt-3 w-full rounded-xl max-h-80 object-cover">`
         : '';
 
     const statsHtml = [
@@ -198,7 +198,7 @@ document.getElementById('formPost').addEventListener('submit', function(e) {
     const form = new FormData(this);
     form.append('_token', CSRF);
 
-    fetch('{{ route('user.community.store') }}', { method: 'POST', body: form })
+    fetch('{{ route('user.socials.store') }}', { method: 'POST', body: form })
         .then(r => r.json())
         .then(data => {
             if (data.success) {
@@ -217,7 +217,7 @@ document.getElementById('formPost').addEventListener('submit', function(e) {
 function deletePost(id) {
     if (!confirm('Hapus postingan ini?')) return;
 
-    fetch(`{{ url('user/community') }}/${id}`, {
+    fetch(`{{ url('user/socials') }}/${id}`, {
         method: 'DELETE',
         headers: { 'X-CSRF-TOKEN': CSRF, 'Accept': 'application/json' }
     })
@@ -244,7 +244,7 @@ function openCommentModal(postId) {
 function closeCommentModal() { document.getElementById('comment-modal').classList.add('hidden'); }
 
 function loadComments(postId) {
-    fetch(`{{ url('user/community') }}/${postId}/comments`)
+    fetch(`{{ url('user/socials') }}/${postId}/comments`)
         .then(r => r.json())
         .then(data => {
             const list = document.getElementById('commentList');
@@ -273,11 +273,11 @@ document.getElementById('formComment').addEventListener('submit', function(e) {
     if (!input.value.trim()) return;
 
     const form = new FormData();
-    form.append('community_id', postId);
+    form.append('social_id', postId);
     form.append('komentar', input.value);
     form.append('_token', CSRF);
 
-    fetch('{{ route('user.community.comment') }}', { method: 'POST', body: form })
+    fetch('{{ route('user.socials.comment') }}', { method: 'POST', body: form })
         .then(r => r.json())
         .then(data => {
             if (data.success) {
@@ -295,7 +295,7 @@ document.getElementById('formComment').addEventListener('submit', function(e) {
 // LEADERBOARD
 // =====================
 function loadLeaderboard() {
-    fetch('{{ route('user.community.leaderboard') }}')
+    fetch('{{ route('user.socials.leaderboard') }}')
         .then(r => r.json())
         .then(data => {
             if (!data.success) return;

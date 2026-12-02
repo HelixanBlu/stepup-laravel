@@ -75,7 +75,7 @@
                               <td class="px-5 py-3">
                                   <div class="flex items-center justify-center gap-2">
                                       {{-- Edit --}}
-                                      <a href="{{ route('admin.rewards.edit', $reward->id_reward) }}"
+                                      <a href="{{ route('admin.rewards.edit', $reward->reward_id) }}"
   class="inline-flex items-center gap-1 rounded-md bg-amber-50 dark:bg-amber-900/20 px-2.5 py-1.5 text-xs font-medium text-amber-700
   dark:text-amber-400 hover:bg-amber-100 dark:hover:bg-amber-900/40 transition-colors">
                                           <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">    
@@ -87,7 +87,7 @@
 
                                       {{-- Hapus --}}
                                       <form method="POST"
-                                            action="{{ route('admin.rewards.destroy', $reward->id_reward) }}"
+                                            action="{{ route('admin.rewards.destroy', $reward->reward_id) }}"
                                             onsubmit="return confirm('Yakin ingin menghapus reward ini?')">
                                           @csrf
                                           @method('DELETE')

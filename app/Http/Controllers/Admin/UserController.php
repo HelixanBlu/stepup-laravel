@@ -22,7 +22,7 @@ class UserController extends Controller
             ->when($request->filled('role'), function ($query) use ($request) {
                 $query->where('role', $request->string('role')->trim());
             })
-            ->orderByDesc('id')
+            ->orderByDesc('user_id')
             ->get();
 
         return view('admin.users.index', compact('users'));
@@ -37,7 +37,7 @@ class UserController extends Controller
     {
         $rules = [
             'name' => ['required', 'string', 'max:255'],
-            'email' => ['required', 'email', 'unique:users,email,'.$user->id],
+            'email' => ['required', 'email', 'unique:users,email,'.$user->user_id.',user_id'],
             'role' => ['required', 'in:user,admin'],
             'status' => ['required', 'in:active,inactive'],
             'poin' => ['required', 'integer', 'min:0'],
@@ -67,7 +67,7 @@ class UserController extends Controller
 
     public function destroy(User $user): RedirectResponse
     {
-        if ($user->id === auth()->id()) {
+        if ($user->user_id === auth()->id()) {
             return redirect()->route('admin.users.index')
                 ->with('error', 'Tidak bisa menghapus akun sendiri.');
         }

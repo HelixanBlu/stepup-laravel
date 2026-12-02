@@ -12,9 +12,9 @@ class UserController extends Controller
 {
     public function index(): JsonResponse
     {
-        $users = User::orderByDesc('id')->get()->map(function ($user) {
+        $users = User::orderByDesc('user_id')->get()->map(function ($user) {
             return [
-                'id' => $user->id,
+                'id' => $user->user_id,
                 'name' => $user->name,
                 'email' => $user->email,
                 'role' => $user->role,
@@ -48,7 +48,7 @@ class UserController extends Controller
             'success' => true,
             'message' => 'Detail user berhasil diambil',
             'data' => [
-                'id' => $user->id,
+                'id' => $user->user_id,
                 'name' => $user->name,
                 'email' => $user->email,
                 'role' => $user->role,
@@ -74,7 +74,7 @@ class UserController extends Controller
 
         $validated = $request->validate([
             'name' => ['sometimes', 'required', 'string', 'max:255'],
-            'email' => ['sometimes', 'required', 'email', 'unique:users,email,'.$id],
+            'email' => ['sometimes', 'required', 'email', 'unique:users,email,'.$id.',user_id'],
             'role' => ['sometimes', 'in:user,admin'],
             'status' => ['sometimes', 'in:active,inactive'],
             'poin' => ['sometimes', 'integer', 'min:0'],

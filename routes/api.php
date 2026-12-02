@@ -1,11 +1,11 @@
 <?php
 
 use App\Http\Controllers\Api\ChallengeController;
-use App\Http\Controllers\Api\CommunityController;
 use App\Http\Controllers\Api\JavafxController;
 use App\Http\Controllers\Api\ProfileController;
 use App\Http\Controllers\Api\RedemptionController;
 use App\Http\Controllers\Api\RewardController;
+use App\Http\Controllers\Api\SocialController;
 use App\Http\Controllers\Api\UserController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
@@ -36,16 +36,16 @@ Route::prefix('profile')->group(function () {
 Route::apiResource('rewards', RewardController::class)->whereNumber('reward');
 Route::apiResource('challenges', ChallengeController::class)->whereNumber('challenge');
 Route::apiResource('users', UserController::class)->whereNumber('user')->except(['store']);
-Route::apiResource('community', CommunityController::class)->whereNumber('community');
+Route::apiResource('community', SocialController::class)->whereNumber('community');
 
 // Challenge extra actions
 Route::post('challenges/{challenge}/join', [ChallengeController::class, 'join'])->whereNumber('challenge');
 Route::post('challenges/{challenge}/log_progress', [ChallengeController::class, 'logProgress'])->whereNumber('challenge');
 
-// Community comments
-Route::get('community/{community}/comments', [CommunityController::class, 'getComments'])->whereNumber('community');
-Route::post('community/{community}/comments', [CommunityController::class, 'postComment'])->whereNumber('community');
-Route::delete('community/comments/{comment}', [CommunityController::class, 'deleteComment']);
+// Community/Socials comments
+Route::get('community/{community}/comments', [SocialController::class, 'getComments'])->whereNumber('community');
+Route::post('community/{community}/comments', [SocialController::class, 'postComment'])->whereNumber('community');
+Route::delete('community/comments/{comment}', [SocialController::class, 'deleteComment']);
 
 // Redemptions
 Route::post('rewards/redeem', [RedemptionController::class, 'redeem']);

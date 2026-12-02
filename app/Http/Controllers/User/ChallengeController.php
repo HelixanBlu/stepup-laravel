@@ -38,7 +38,7 @@ class ChallengeController extends Controller
     public function join(Request $request): JsonResponse
     {
         $request->validate([
-            'challenge_id' => ['required', 'integer', 'exists:challenges,id'],
+            'challenge_id' => ['required', 'integer', 'exists:challenges,challenge_id'],
         ]);
 
         $userId = auth()->id();
@@ -65,7 +65,7 @@ class ChallengeController extends Controller
     public function logProgress(Request $request): JsonResponse
     {
         $request->validate([
-            'challenge_id' => ['required', 'integer', 'exists:challenges,id'],
+            'challenge_id' => ['required', 'integer', 'exists:challenges,challenge_id'],
             'progress_value' => ['required', 'integer', 'min:1'],
         ]);
 

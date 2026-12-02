@@ -19,7 +19,6 @@ class User extends Authenticatable
         'name',
         'email',
         'password',
-        'nama',
         'role',
         'status',
         'poin',
@@ -61,9 +60,9 @@ class User extends Authenticatable
         return $this->hasMany(Redemption::class, 'user_id');
     }
 
-    public function communityPosts(): HasMany
+    public function socialPosts(): HasMany
     {
-        return $this->hasMany(Community::class, 'user_id');
+        return $this->hasMany(Social::class, 'user_id');
     }
 
     public function comments(): HasMany

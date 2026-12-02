@@ -34,9 +34,9 @@
         >Challenges</x-layouts.sidebar-link>
 
         <x-layouts.sidebar-link
-            :href="route('user.community.index')"
+            :href="route('user.socials.index')"
             icon="community"
-            :active="request()->routeIs('user.community.*')"
+            :active="request()->routeIs('user.socials.*')"
         >Socials</x-layouts.sidebar-link>
 
         {{-- Admin Panel — hanya tampil jika role admin --}}
@@ -65,10 +65,10 @@
             >Kelola Reward</x-layouts.sidebar-link>
 
             <x-layouts.sidebar-link
-                :href="route('admin.community.index')"
+                :href="route('admin.socials.index')"
                 icon="community"
                 tone="admin"
-                :active="request()->routeIs('admin.community.*')"
+                :active="request()->routeIs('admin.socials.*')"
             >Moderasi Socials</x-layouts.sidebar-link>
         @endif
 

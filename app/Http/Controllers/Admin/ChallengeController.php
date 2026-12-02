@@ -18,7 +18,7 @@ class ChallengeController extends Controller
             ->when($request->filled('search'), function ($query) use ($request) {
                 $query->where('title', 'like', '%'.$request->string('search')->trim().'%');
             })
-            ->orderByDesc('id')
+            ->orderByDesc('challenge_id')
             ->get();
 
         return view('admin.challenges.index', compact('challenges'));

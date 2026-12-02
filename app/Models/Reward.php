@@ -35,14 +35,4 @@ class Reward extends Model
     {
         return $this->hasMany(Redemption::class, 'reward_id', 'reward_id');
     }
-
-    public function getIdAttribute(): mixed
-    {
-        return $this->attributes['reward_id'] ?? null;
-    }
-
-    public function getIdRewardAttribute(): mixed
-    {
-        return $this->attributes['reward_id'] ?? null;
-    }
 }

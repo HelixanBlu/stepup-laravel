@@ -22,7 +22,6 @@ class Redemption extends Model
         'user_id',
         'reward_id',
         'poin_digunakan',
-        'nama_reward',
         'tanggal_redeem',
     ];
 
@@ -39,10 +38,5 @@ class Redemption extends Model
     public function reward(): BelongsTo
     {
         return $this->belongsTo(Reward::class, 'reward_id', 'reward_id');
-    }
-
-    public function getIdAttribute(): mixed
-    {
-        return $this->attributes['redemption_id'] ?? null;
     }
 }

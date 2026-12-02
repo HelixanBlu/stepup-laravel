@@ -7,7 +7,7 @@
     </div>
 
     {{-- Filter --}}
-    <form method="GET" action="{{ route('admin.community.index') }}" class="mb-6 flex gap-3">
+    <form method="GET" action="{{ route('admin.socials.index') }}" class="mb-6 flex gap-3">
         <input type="text" name="search" value="{{ request('search') }}"
                placeholder="Cari deskripsi..."
                class="flex-1 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 px-3 py-2 text-sm text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
@@ -16,7 +16,7 @@
             Cari
         </button>
         @if(request('search'))
-            <a href="{{ route('admin.community.index') }}"
+            <a href="{{ route('admin.socials.index') }}"
                class="inline-flex items-center rounded-lg border border-gray-300 dark:border-gray-600 px-4 py-2 text-sm font-medium text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors">
                 Reset
             </a>
@@ -60,14 +60,14 @@
                         </div>
 
                         @if($post->gambar)
-                            <img src="{{ asset('uploads/community/'.$post->gambar) }}"
+                            <img src="{{ asset('uploads/socials/'.$post->gambar) }}"
                                  alt="foto aktivitas"
                                  class="w-20 h-20 rounded-lg object-cover shrink-0">
                         @endif
                     </div>
 
                     <div class="mt-4 flex justify-end">
-                        <form method="POST" action="{{ route('admin.community.destroy', $post) }}"
+                        <form method="POST" action="{{ route('admin.socials.destroy', $post) }}"
                               onsubmit="return confirm('Hapus postingan ini?')">
                             @csrf
                             @method('DELETE')

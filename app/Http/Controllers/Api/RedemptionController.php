@@ -20,8 +20,8 @@ class RedemptionController extends Controller
     public function redeem(Request $request): JsonResponse
     {
         $validated = $request->validate([
-            'user_id' => ['required', 'integer', 'exists:users,id'],
-            'reward_id' => ['required', 'integer', 'exists:rewards,id_reward'],
+            'user_id' => ['required', 'integer', 'exists:users,user_id'],
+            'reward_id' => ['required', 'integer', 'exists:rewards,reward_id'],
         ]);
 
         $user = User::find($validated['user_id']);
@@ -68,7 +68,7 @@ class RedemptionController extends Controller
         }
 
         $redemptions = Redemption::where('user_id', $userId)
-            ->with('reward:id_reward,name_reward,gambar')
+            ->with('reward:reward_id,name_reward,gambar')
             ->orderByDesc('tanggal_redeem')
             ->get();
 

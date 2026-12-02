@@ -12,7 +12,9 @@ class DatabaseSeeder extends Seeder
             UserSeeder::class,
             RewardSeeder::class,
             ChallengeSeeder::class,
-            CommunitySeeder::class,
+            SocialSeeder::class,
+            ChallengeParticipantSeeder::class,
+            RedemptionSeeder::class,
         ]);
     }
 }

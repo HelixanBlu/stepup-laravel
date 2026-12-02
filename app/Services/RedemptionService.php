@@ -33,10 +33,9 @@ class RedemptionService
             $reward->decrement('stok');
 
             return Redemption::create([
-                'user_id' => $user->id,
-                'reward_id' => $reward->id_reward,
+                'user_id' => $user->user_id,
+                'reward_id' => $reward->reward_id,
                 'poin_digunakan' => $reward->poin,
-                'nama_reward' => $reward->name_reward,
             ]);
         });
 

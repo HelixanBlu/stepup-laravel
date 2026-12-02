@@ -11,8 +11,8 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::create('community', function (Blueprint $table) {
-            $table->id('community_id');
+        Schema::create('socials', function (Blueprint $table) {
+            $table->id('social_id');
             $table->text('deskripsi')->nullable();
             $table->string('gambar')->nullable();
             $table->integer('langkah')->default(0);
@@ -28,6 +28,6 @@ return new class extends Migration
      */
     public function down(): void
     {
-        Schema::dropIfExists('community');
+        Schema::dropIfExists('socials');
     }
 };

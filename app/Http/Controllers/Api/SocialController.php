@@ -4,16 +4,16 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\Comment;
-use App\Models\Community;
+use App\Models\Social;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\File;
 
-class CommunityController extends Controller
+class SocialController extends Controller
 {
     public function index(): JsonResponse
     {
-        $posts = Community::with('user:id,name,foto_profile')
+        $posts = Social::with('user:user_id,name,foto_profile')
             ->withCount('comments')
             ->orderByDesc('created_at')
             ->get()
@@ -27,7 +27,7 @@ class CommunityController extends Controller
 
         return response()->json([
             'success' => true,
-            'message' => 'Data community berhasil diambil',
+            'message' => 'Data socials berhasil diambil',
             'total' => $posts->count(),
             'data' => $posts,
         ]);
@@ -36,7 +36,7 @@ class CommunityController extends Controller
     public function store(Request $request): JsonResponse
     {
         $validated = $request->validate([
-            'user_id' => ['required', 'integer', 'exists:users,id'],
+            'user_id' => ['required', 'integer', 'exists:users,user_id'],
             'deskripsi' => ['nullable', 'string'],
             'langkah' => ['nullable', 'integer', 'min:0'],
             'jarak' => ['nullable', 'numeric', 'min:0'],
@@ -47,11 +47,11 @@ class CommunityController extends Controller
         if ($request->hasFile('gambar')) {
             $file = $request->file('gambar');
             $fileName = time().'-'.$file->getClientOriginalName();
-            $file->move(public_path('uploads/community'), $fileName);
+            $file->move(public_path('uploads/socials'), $fileName);
             $validated['gambar'] = $fileName;
         }
 
-        $post = Community::create($validated);
+        $post = Social::create($validated);
 
         return response()->json([
             'success' => true,
@@ -60,14 +60,14 @@ class CommunityController extends Controller
         ], 201);
     }
 
-    public function show(int $id): JsonResponse
+    public function show(int $socialId): JsonResponse
     {
-        $post = Community::with(['user:id,name,foto_profile', 'comments'])->find($id);
+        $post = Social::with(['user:user_id,name,foto_profile', 'comments'])->find($socialId);
 
         if (! $post) {
             return response()->json([
                 'success' => false,
-                'message' => "Post dengan ID {$id} tidak ditemukan",
+                'message' => "Post dengan ID {$socialId} tidak ditemukan",
             ], 404);
         }
 
@@ -80,8 +80,8 @@ class CommunityController extends Controller
 
     public function update(Request $request, int|string|null $id = null): JsonResponse
     {
-        $id = $id ?? $request->input('id');
-        $post = Community::find($id);
+        $id = $id ?? $request->input('social_id');
+        $post = Social::find($id);
 
         if (! $post) {
             return response()->json([
@@ -101,7 +101,7 @@ class CommunityController extends Controller
         if ($request->hasFile('gambar')) {
             $file = $request->file('gambar');
             $fileName = time().'-'.$file->getClientOriginalName();
-            $uploadPath = public_path('uploads/community');
+            $uploadPath = public_path('uploads/socials');
 
             if ($post->gambar && File::exists($uploadPath.'/'.$post->gambar)) {
                 File::delete($uploadPath.'/'.$post->gambar);
@@ -122,8 +122,8 @@ class CommunityController extends Controller
 
     public function destroy(Request $request, int|string|null $id = null): JsonResponse
     {
-        $id = $id ?? $request->input('id');
-        $post = Community::find($id);
+        $id = $id ?? $request->input('social_id');
+        $post = Social::find($id);
 
         if (! $post) {
             return response()->json([
@@ -133,7 +133,7 @@ class CommunityController extends Controller
         }
 
         if ($post->gambar) {
-            $path = public_path('uploads/community/'.$post->gambar);
+            $path = public_path('uploads/socials/'.$post->gambar);
             if (File::exists($path)) {
                 File::delete($path);
             }
@@ -147,11 +147,21 @@ class CommunityController extends Controller
         ]);
     }
 
-    public function getComments(int $communityId): JsonResponse
+    public function getComments(int $socialId): JsonResponse
     {
-        $comments = Comment::where('community_id', $communityId)
+        $comments = Comment::where('social_id', $socialId)
+            ->with('user:user_id,name')
             ->orderByDesc('created_at')
-            ->get();
+            ->get()
+            ->map(fn ($c) => [
+                'comment_id' => $c->comment_id,
+                'social_id' => $c->social_id,
+                'user_id' => $c->user_id,
+                'nama_user' => $c->user?->name ?? 'User',
+                'komentar' => $c->komentar,
+                'created_at' => $c->created_at,
+                'updated_at' => $c->updated_at,
+            ]);
 
         return response()->json([
             'success' => true,
@@ -164,20 +174,25 @@ class CommunityController extends Controller
     public function postComment(Request $request): JsonResponse
     {
         $validated = $request->validate([
-            'community_id' => ['required', 'integer', 'exists:community,id'],
-            'user_id' => ['nullable', 'integer', 'exists:users,id'],
-            'nama_user' => ['nullable', 'string', 'max:100'],
+            'social_id' => ['required', 'integer', 'exists:socials,social_id'],
+            'user_id' => ['nullable', 'integer', 'exists:users,user_id'],
             'komentar' => ['required', 'string'],
         ]);
 
-        $validated['nama_user'] = $validated['nama_user'] ?? 'User';
-
         $comment = Comment::create($validated);
+        $comment->load('user:user_id,name');
 
         return response()->json([
             'success' => true,
             'message' => 'Komentar berhasil ditambahkan',
-            'data' => $comment,
+            'data' => [
+                'comment_id' => $comment->comment_id,
+                'social_id' => $comment->social_id,
+                'user_id' => $comment->user_id,
+                'nama_user' => $comment->user?->name ?? 'User',
+                'komentar' => $comment->komentar,
+                'created_at' => $comment->created_at,
+            ],
         ], 201);
     }
 

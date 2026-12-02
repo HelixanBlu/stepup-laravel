@@ -50,7 +50,7 @@
                      data-joined="{{ $challenge->is_joined ? 'true' : 'false' }}"
                      data-completed="{{ $challenge->completion_status === 'completed' ? 'true' : 'false' }}"
                      data-status="{{ $challenge->status }}"
-                     data-id="{{ $challenge->id }}">
+                     data-id="{{ $challenge->challenge_id }}">
 
                     {{-- Banner --}}
                     <div class="relative h-32 bg-gradient-to-br {{ $gradient }} flex items-center justify-center overflow-hidden"
@@ -114,13 +114,13 @@
                                 </div>
                             @elseif($challenge->is_joined)
                                 <button
-                                    onclick="openProgressModal({{ $challenge->id }}, '{{ addslashes($challenge->title) }}', '{{ $goalUnit }}', {{ $challenge->current_progress }}, {{ $challenge->goal_value }})"
+                                    onclick="openProgressModal({{ $challenge->challenge_id }}, '{{ addslashes($challenge->title) }}', '{{ $goalUnit }}', {{ $challenge->current_progress }}, {{ $challenge->goal_value }})"
                                     class="w-full rounded-xl bg-violet-600 py-2.5 text-sm font-semibold text-white hover:bg-violet-700 active:scale-95 transition-all">
                                     ⚡ Update Progress
                                 </button>
                             @else
                                 <button
-                                    onclick="joinChallenge({{ $challenge->id }}, this)"
+                                    onclick="joinChallenge({{ $challenge->challenge_id }}, this)"
                                     class="w-full rounded-xl bg-indigo-600 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700 active:scale-95 transition-all">
                                     ➕ Join (+{{ $challenge->reward_points }} pts)
                                 </button>

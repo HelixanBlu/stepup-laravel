@@ -1,15 +1,15 @@
 <?php
 
 use App\Http\Controllers\Admin\ChallengeController as AdminChallengeController;
-use App\Http\Controllers\Admin\CommunityController as AdminCommunityController;
 use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
 use App\Http\Controllers\Admin\RewardController as AdminRewardController;
+use App\Http\Controllers\Admin\SocialController as AdminSocialController;
 use App\Http\Controllers\Admin\UserController as AdminUserController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\User\ChallengeController as UserChallengeController;
-use App\Http\Controllers\User\CommunityController as UserCommunityController;
 use App\Http\Controllers\User\DashboardController as UserDashboardController;
 use App\Http\Controllers\User\RewardController as UserRewardController;
+use App\Http\Controllers\User\SocialController as UserSocialController;
 use Illuminate\Support\Facades\Route;
 
 // Landing page
@@ -42,14 +42,14 @@ Route::middleware(['auth', 'verified'])->prefix('user')->name('user.')->group(fu
     Route::post('challenges/join', [UserChallengeController::class, 'join'])->name('challenges.join');
     Route::post('challenges/log_progress', [UserChallengeController::class, 'logProgress'])->name('challenges.log_progress');
 
-    // Community
-    Route::get('community', [UserCommunityController::class, 'index'])->name('community.index');
-    Route::get('community/posts', [UserCommunityController::class, 'getPosts'])->name('community.posts');
-    Route::post('community', [UserCommunityController::class, 'store'])->name('community.store');
-    Route::delete('community/{id}', [UserCommunityController::class, 'destroy'])->name('community.destroy');
-    Route::get('community/{id}/comments', [UserCommunityController::class, 'getComments'])->name('community.comments');
-    Route::post('community/comment', [UserCommunityController::class, 'postComment'])->name('community.comment');
-    Route::get('community/leaderboard', [UserCommunityController::class, 'leaderboard'])->name('community.leaderboard');
+    // Socials
+    Route::get('socials', [UserSocialController::class, 'index'])->name('socials.index');
+    Route::get('socials/posts', [UserSocialController::class, 'getPosts'])->name('socials.posts');
+    Route::post('socials', [UserSocialController::class, 'store'])->name('socials.store');
+    Route::delete('socials/{id}', [UserSocialController::class, 'destroy'])->name('socials.destroy');
+    Route::get('socials/{id}/comments', [UserSocialController::class, 'getComments'])->name('socials.comments');
+    Route::post('socials/comment', [UserSocialController::class, 'postComment'])->name('socials.comment');
+    Route::get('socials/leaderboard', [UserSocialController::class, 'leaderboard'])->name('socials.leaderboard');
 });
 
 // =====================================================================
@@ -66,9 +66,9 @@ Route::middleware(['auth', 'verified', 'admin'])->prefix('admin')->name('admin.'
     // Users management
     Route::resource('users', AdminUserController::class)->except(['create', 'store', 'show']);
 
-    // Community moderation
-    Route::get('community', [AdminCommunityController::class, 'index'])->name('community.index');
-    Route::delete('community/{community}', [AdminCommunityController::class, 'destroy'])->name('community.destroy');
+    // Socials moderation
+    Route::get('socials', [AdminSocialController::class, 'index'])->name('socials.index');
+    Route::delete('socials/{social}', [AdminSocialController::class, 'destroy'])->name('socials.destroy');
 });
 
 require __DIR__.'/auth.php';
