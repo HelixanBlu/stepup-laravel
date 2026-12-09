@@ -28,9 +28,17 @@
     <div>
         <label for="banner_image" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">Banner</label>
         @if ($isEditing && $challenge->banner_image)
-            <div class="mb-3 flex items-center gap-3">
-                <img src="{{ Storage::disk('public')->url($challenge->banner_image) }}" alt="{{ $challenge->title }}" class="w-20 h-12 rounded-lg object-cover border border-gray-200 dark:border-gray-600">
-                <span class="text-xs text-gray-400">Banner saat ini. Upload baru untuk mengganti.</span>
+            <div class="mb-3 flex items-start gap-3">
+                <img src="{{ Storage::disk('public')->url($challenge->banner_image) }}" alt="{{ $challenge->title }}" class="w-20 h-12 rounded-lg object-cover border border-gray-200 dark:border-gray-600 shrink-0">
+                <div class="flex flex-col gap-1.5">
+                    <span class="text-xs text-gray-400">Banner saat ini. Upload baru untuk mengganti.</span>
+                    <label class="inline-flex items-center gap-2 cursor-pointer">
+                        <input type="checkbox" name="remove_banner" value="1"
+                               class="rounded border-gray-300 dark:border-gray-600 text-red-600 focus:ring-red-500"
+                               {{ old('remove_banner') ? 'checked' : '' }}>
+                        <span class="text-xs text-red-600 dark:text-red-400 font-medium">Hapus banner (tanpa gambar)</span>
+                    </label>
+                </div>
             </div>
         @endif
         <input id="banner_image" name="banner_image" type="file" accept="image/jpeg,image/png,image/webp"

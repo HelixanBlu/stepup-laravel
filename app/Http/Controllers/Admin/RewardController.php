@@ -4,13 +4,15 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Reward;
+use App\Services\MediaStorageService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\File;
 use Illuminate\View\View;
 
 class RewardController extends Controller
 {
+    public function __construct(private MediaStorageService $media) {}
+
     public function index(): View
     {
         $rewards = Reward::orderBy('reward_id', 'desc')->get();
@@ -34,11 +36,8 @@ class RewardController extends Controller
         ]);
 
         $gambarName = null;
-
         if ($request->hasFile('gambar')) {
-            $file = $request->file('gambar');
-            $gambarName = time().'-'.$file->getClientOriginalName();
-            $file->move(public_path('uploads'), $gambarName);
+            $gambarName = $this->media->storeRewardImage($request->file('gambar'));
         }
 
         Reward::create([
@@ -73,15 +72,7 @@ class RewardController extends Controller
         ]);
 
         if ($request->hasFile('gambar')) {
-            $oldPath = public_path('uploads/'.$reward->gambar);
-            if ($reward->gambar && File::exists($oldPath)) {
-                File::delete($oldPath);
-            }
-
-            $file = $request->file('gambar');
-            $gambarName = time().'-'.$file->getClientOriginalName();
-            $file->move(public_path('uploads'), $gambarName);
-            $reward->gambar = $gambarName;
+            $reward->gambar = $this->media->storeRewardImage($request->file('gambar'), $reward->gambar);
         }
 
         $reward->name_reward = $validated['name_reward'];
@@ -98,13 +89,7 @@ class RewardController extends Controller
     {
         $reward = Reward::findOrFail($id);
 
-        if ($reward->gambar) {
-            $oldPath = public_path('uploads/'.$reward->gambar);
-            if (File::exists($oldPath)) {
-                File::delete($oldPath);
-            }
-        }
-
+        $this->media->deleteRewardImage($reward->gambar);
         $reward->delete();
 
         return redirect()->route('admin.rewards.index')

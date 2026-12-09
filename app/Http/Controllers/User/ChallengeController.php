@@ -4,13 +4,15 @@ namespace App\Http\Controllers\User;
 
 use App\Http\Controllers\Controller;
 use App\Models\Challenge;
-use App\Models\ChallengeParticipant;
+use App\Services\ChallengeService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
 class ChallengeController extends Controller
 {
+    public function __construct(private ChallengeService $challenges) {}
+
     public function index(): View
     {
         $userId = auth()->id();
@@ -41,25 +43,38 @@ class ChallengeController extends Controller
             'challenge_id' => ['required', 'integer', 'exists:challenges,challenge_id'],
         ]);
 
-        $userId = auth()->id();
-        $challengeId = $request->input('challenge_id');
+        $result = $this->challenges->join(
+            (int) $request->input('challenge_id'),
+            (int) auth()->id()
+        );
 
-        $exists = ChallengeParticipant::where('challenge_id', $challengeId)
-            ->where('user_id', $userId)
-            ->exists();
-
-        if ($exists) {
+        if ($result['error'] === ChallengeService::ERROR_ALREADY_JOINED) {
             return response()->json(['success' => false, 'message' => 'Anda sudah bergabung dengan challenge ini.'], 409);
         }
 
-        ChallengeParticipant::create([
-            'challenge_id' => $challengeId,
-            'user_id' => $userId,
-            'current_progress' => 0,
-            'completion_status' => 'in_progress',
+        return response()->json(['success' => true, 'message' => 'Berhasil bergabung dengan challenge!']);
+    }
+
+    public function unjoin(Request $request): JsonResponse
+    {
+        $request->validate([
+            'challenge_id' => ['required', 'integer', 'exists:challenges,challenge_id'],
         ]);
 
-        return response()->json(['success' => true, 'message' => 'Berhasil bergabung dengan challenge!']);
+        $result = $this->challenges->unjoin(
+            (int) $request->input('challenge_id'),
+            (int) auth()->id()
+        );
+
+        if ($result['error'] === ChallengeService::ERROR_NOT_JOINED) {
+            return response()->json(['success' => false, 'message' => 'Anda belum bergabung dengan challenge ini.'], 404);
+        }
+
+        if ($result['error'] === ChallengeService::ERROR_CANNOT_UNJOIN_COMPLETED) {
+            return response()->json(['success' => false, 'message' => 'Challenge yang sudah selesai tidak bisa dibatalkan.'], 422);
+        }
+
+        return response()->json(['success' => true, 'message' => 'Berhasil membatalkan keikutsertaan challenge.']);
     }
 
     public function logProgress(Request $request): JsonResponse
@@ -69,53 +84,40 @@ class ChallengeController extends Controller
             'progress_value' => ['required', 'integer', 'min:1'],
         ]);
 
-        $userId = auth()->id();
-        $challengeId = $request->input('challenge_id');
+        $result = $this->challenges->logProgress(
+            challengeId: (int) $request->input('challenge_id'),
+            userId: (int) auth()->id(),
+            value: (int) $request->input('progress_value'),
+            incremental: true
+        );
 
-        $participant = ChallengeParticipant::where('challenge_id', $challengeId)
-            ->where('user_id', $userId)
-            ->first();
-
-        if (! $participant) {
+        if ($result['error'] === ChallengeService::ERROR_NOT_JOINED) {
             return response()->json(['success' => false, 'message' => 'Anda belum bergabung dengan challenge ini.'], 404);
         }
 
-        if ($participant->completion_status === 'completed') {
+        if ($result['error'] === ChallengeService::ERROR_ALREADY_COMPLETED) {
             return response()->json(['success' => false, 'message' => 'Challenge sudah selesai.'], 422);
         }
 
-        $challenge = Challenge::find($challengeId);
-        $newProgress = $participant->current_progress + (int) $request->input('progress_value');
-        $newProgress = min($newProgress, $challenge->goal_value);
+        $participant = $result['participant'];
+        $justCompleted = $result['justCompleted'];
+        $rewardPoints = $result['pointsAwarded'];
 
-        $participant->current_progress = $newProgress;
-
-        $justCompleted = false;
-        if ($newProgress >= $challenge->goal_value) {
-            $participant->completion_status = 'completed';
-            $justCompleted = true;
-
-            // Award poin ke user
-            if ($challenge->reward_points > 0) {
-                auth()->user()->increment('poin', $challenge->reward_points);
-            }
-        }
-
-        $participant->save();
-
-        $progressPercent = round(($newProgress / $challenge->goal_value) * 100);
+        $progressPercent = $participant->challenge->goal_value > 0
+            ? round(($participant->current_progress / $participant->challenge->goal_value) * 100)
+            : 0;
 
         return response()->json([
             'success' => true,
             'message' => $justCompleted
-                ? "🎉 Challenge selesai! Anda mendapat {$challenge->reward_points} poin."
+                ? "🎉 Challenge selesai! Anda mendapat {$rewardPoints} poin."
                 : 'Progress berhasil diperbarui.',
             'data' => [
-                'current_progress' => $newProgress,
-                'goal_value' => $challenge->goal_value,
+                'current_progress' => $participant->current_progress,
+                'goal_value' => $participant->challenge->goal_value,
                 'progress_percent' => $progressPercent,
                 'completion_status' => $participant->completion_status,
-                'reward_points' => $challenge->reward_points,
+                'reward_points' => $rewardPoints,
                 'just_completed' => $justCompleted,
                 'sisa_poin' => $justCompleted ? auth()->user()->fresh()->poin : null,
             ],

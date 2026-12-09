@@ -5,12 +5,14 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\Comment;
 use App\Models\Social;
+use App\Services\MediaStorageService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\File;
 
 class SocialController extends Controller
 {
+    public function __construct(private MediaStorageService $media) {}
+
     public function index(): JsonResponse
     {
         $posts = Social::with('user:user_id,name,foto_profile')
@@ -45,10 +47,7 @@ class SocialController extends Controller
         ]);
 
         if ($request->hasFile('gambar')) {
-            $file = $request->file('gambar');
-            $fileName = time().'-'.$file->getClientOriginalName();
-            $file->move(public_path('uploads/socials'), $fileName);
-            $validated['gambar'] = $fileName;
+            $validated['gambar'] = $this->media->storeSocialImage($request->file('gambar'));
         }
 
         $post = Social::create($validated);
@@ -99,16 +98,7 @@ class SocialController extends Controller
         ]);
 
         if ($request->hasFile('gambar')) {
-            $file = $request->file('gambar');
-            $fileName = time().'-'.$file->getClientOriginalName();
-            $uploadPath = public_path('uploads/socials');
-
-            if ($post->gambar && File::exists($uploadPath.'/'.$post->gambar)) {
-                File::delete($uploadPath.'/'.$post->gambar);
-            }
-
-            $file->move($uploadPath, $fileName);
-            $validated['gambar'] = $fileName;
+            $validated['gambar'] = $this->media->storeSocialImage($request->file('gambar'), $post->gambar);
         }
 
         $post->update($validated);
@@ -132,13 +122,7 @@ class SocialController extends Controller
             ], 404);
         }
 
-        if ($post->gambar) {
-            $path = public_path('uploads/socials/'.$post->gambar);
-            if (File::exists($path)) {
-                File::delete($path);
-            }
-        }
-
+        $this->media->deleteSocialImage($post->gambar);
         $post->delete();
 
         return response()->json([

@@ -40,16 +40,18 @@ Route::middleware(['auth', 'verified'])->prefix('user')->name('user.')->group(fu
     // Challenges
     Route::get('challenges', [UserChallengeController::class, 'index'])->name('challenges.index');
     Route::post('challenges/join', [UserChallengeController::class, 'join'])->name('challenges.join');
+    Route::delete('challenges/unjoin', [UserChallengeController::class, 'unjoin'])->name('challenges.unjoin');
     Route::post('challenges/log_progress', [UserChallengeController::class, 'logProgress'])->name('challenges.log_progress');
 
     // Socials
     Route::get('socials', [UserSocialController::class, 'index'])->name('socials.index');
     Route::get('socials/posts', [UserSocialController::class, 'getPosts'])->name('socials.posts');
-    Route::post('socials', [UserSocialController::class, 'store'])->name('socials.store');
-    Route::delete('socials/{id}', [UserSocialController::class, 'destroy'])->name('socials.destroy');
-    Route::get('socials/{id}/comments', [UserSocialController::class, 'getComments'])->name('socials.comments');
-    Route::post('socials/comment', [UserSocialController::class, 'postComment'])->name('socials.comment');
     Route::get('socials/leaderboard', [UserSocialController::class, 'leaderboard'])->name('socials.leaderboard');
+    Route::post('socials', [UserSocialController::class, 'store'])->name('socials.store');
+    Route::delete('socials/{id}', [UserSocialController::class, 'destroy'])->name('socials.destroy')->whereNumber('id');
+    Route::get('socials/{id}/comments', [UserSocialController::class, 'getComments'])->name('socials.comments')->whereNumber('id');
+    Route::post('socials/comment', [UserSocialController::class, 'postComment'])->name('socials.comment');
+    Route::delete('socials/comments/{id}', [UserSocialController::class, 'destroyComment'])->name('socials.comments.destroy')->whereNumber('id');
 });
 
 // =====================================================================
@@ -69,6 +71,8 @@ Route::middleware(['auth', 'verified', 'admin'])->prefix('admin')->name('admin.'
     // Socials moderation
     Route::get('socials', [AdminSocialController::class, 'index'])->name('socials.index');
     Route::delete('socials/{social}', [AdminSocialController::class, 'destroy'])->name('socials.destroy');
+    Route::get('socials/{social}/comments', [AdminSocialController::class, 'showComments'])->name('socials.comments');
+    Route::delete('socials/{social}/comments/{comment}', [AdminSocialController::class, 'destroyComment'])->name('socials.comments.destroy');
 });
 
 require __DIR__.'/auth.php';

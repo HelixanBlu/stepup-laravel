@@ -117,7 +117,7 @@
                     <div class="space-y-2">
                         @foreach($recentRedemptions as $r)
                             <div class="flex items-center justify-between rounded-xl border border-gray-100 dark:border-gray-700 px-3 py-2.5">
-                                <span class="text-sm text-gray-700 dark:text-gray-300 truncate">{{ $r->nama_reward }}</span>
+                                <span class="text-sm text-gray-700 dark:text-gray-300 truncate">{{ $r->reward?->name_reward ?? '-' }}</span>
                                 <span class="ml-2 shrink-0 text-xs font-semibold text-red-500">-{{ number_format($r->poin_digunakan) }} pts</span>
                             </div>
                         @endforeach

@@ -18,8 +18,8 @@ test('redeeming a reward deducts points and stock and records the redemption', f
     $reward = rewardForRedemption();
 
     $this->postJson('/api/rewards/redeem', [
-        'user_id' => $user->id,
-        'reward_id' => $reward->id_reward,
+        'user_id' => $user->user_id,
+        'reward_id' => $reward->reward_id,
     ])
         ->assertCreated()
         ->assertJsonPath('success', true)
@@ -29,10 +29,9 @@ test('redeeming a reward deducts points and stock and records the redemption', f
         ->and($reward->fresh()->stok)->toBe(2);
 
     $this->assertDatabaseHas('redemptions', [
-        'user_id' => $user->id,
-        'reward_id' => $reward->id_reward,
+        'user_id' => $user->user_id,
+        'reward_id' => $reward->reward_id,
         'poin_digunakan' => 100,
-        'nama_reward' => 'Voucher Makan Sehat',
     ]);
 });
 
@@ -41,8 +40,8 @@ test('a reward without stock cannot be redeemed', function () {
     $reward = rewardForRedemption(['stok' => 0]);
 
     $this->postJson('/api/rewards/redeem', [
-        'user_id' => $user->id,
-        'reward_id' => $reward->id_reward,
+        'user_id' => $user->user_id,
+        'reward_id' => $reward->reward_id,
     ])
         ->assertStatus(422)
         ->assertJsonPath('success', false)
@@ -59,8 +58,8 @@ test('a reward cannot be redeemed without enough points', function () {
     $reward = rewardForRedemption();
 
     $this->postJson('/api/rewards/redeem', [
-        'user_id' => $user->id,
-        'reward_id' => $reward->id_reward,
+        'user_id' => $user->user_id,
+        'reward_id' => $reward->reward_id,
     ])
         ->assertStatus(422)
         ->assertJsonPath('success', false)
@@ -77,7 +76,7 @@ test('the user reward page redeems with the same rules', function () {
     $reward = rewardForRedemption();
 
     $this->actingAs($user)
-        ->postJson(route('user.rewards.redeem'), ['reward_id' => $reward->id_reward])
+        ->postJson(route('user.rewards.redeem'), ['reward_id' => $reward->reward_id])
         ->assertOk()
         ->assertJsonPath('success', true)
         ->assertJsonPath('data.sisa_poin', 150)

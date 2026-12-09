@@ -113,11 +113,19 @@
                                     ✓ Selesai (+{{ $challenge->reward_points }} pts)
                                 </div>
                             @elseif($challenge->is_joined)
-                                <button
-                                    onclick="openProgressModal({{ $challenge->challenge_id }}, '{{ addslashes($challenge->title) }}', '{{ $goalUnit }}', {{ $challenge->current_progress }}, {{ $challenge->goal_value }})"
-                                    class="w-full rounded-xl bg-violet-600 py-2.5 text-sm font-semibold text-white hover:bg-violet-700 active:scale-95 transition-all">
-                                    ⚡ Update Progress
-                                </button>
+                                <div class="flex gap-2">
+                                    <button
+                                        onclick="openProgressModal({{ $challenge->challenge_id }}, '{{ addslashes($challenge->title) }}', '{{ $goalUnit }}', {{ $challenge->current_progress }}, {{ $challenge->goal_value }})"
+                                        class="flex-1 rounded-xl bg-violet-600 py-2.5 text-sm font-semibold text-white hover:bg-violet-700 active:scale-95 transition-all">
+                                        ⚡ Update Progress
+                                    </button>
+                                    <button
+                                        onclick="confirmUnjoin({{ $challenge->challenge_id }}, '{{ addslashes($challenge->title) }}', this)"
+                                        class="rounded-xl border border-red-200 dark:border-red-800 bg-red-50 dark:bg-red-900/20 px-3 py-2.5 text-sm font-semibold text-red-600 dark:text-red-400 hover:bg-red-100 dark:hover:bg-red-900/40 active:scale-95 transition-all"
+                                        title="Batalkan keikutsertaan">
+                                        ✕
+                                    </button>
+                                </div>
                             @else
                                 <button
                                     onclick="joinChallenge({{ $challenge->challenge_id }}, this)"
@@ -181,6 +189,30 @@
             else if (tab === 'completed') show = completed;
             card.style.display = show ? '' : 'none';
         });
+    }
+
+    function confirmUnjoin(id, title, btn) {
+        if (!confirm(`Batalkan keikutsertaan challenge "${title}"?\nProgress Anda akan dihapus.`)) return;
+
+        btn.disabled = true;
+
+        const form = new FormData();
+        form.append('challenge_id', id);
+        form.append('_token', document.querySelector('meta[name=csrf-token]').content);
+        form.append('_method', 'DELETE');
+
+        fetch('{{ route('user.challenges.unjoin') }}', { method: 'POST', body: form })
+            .then(r => r.json())
+            .then(data => {
+                if (data.success) {
+                    showToast('success', data.message);
+                    setTimeout(() => location.reload(), 1200);
+                } else {
+                    showToast('error', data.message);
+                    btn.disabled = false;
+                }
+            })
+            .catch(() => { showToast('error', 'Koneksi gagal.'); btn.disabled = false; });
     }
 
     function joinChallenge(id, btn) {

@@ -4,12 +4,14 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\Reward;
+use App\Services\MediaStorageService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\File;
 
 class RewardController extends Controller
 {
+    public function __construct(private MediaStorageService $media) {}
+
     /**
      * Display a listing of rewards.
      */
@@ -38,17 +40,10 @@ class RewardController extends Controller
             'gambar' => 'nullable',
         ]);
 
-        $stok = $request->input('stok', 0);
         $gambarName = null;
 
         if ($request->hasFile('gambar')) {
-            $file = $request->file('gambar');
-            $gambarName = time().'-'.$file->getClientOriginalName();
-            $destinationPath = public_path('uploads');
-            if (! File::isDirectory($destinationPath)) {
-                File::makeDirectory($destinationPath, 0755, true);
-            }
-            $file->move($destinationPath, $gambarName);
+            $gambarName = $this->media->storeRewardImage($request->file('gambar'));
         } elseif ($request->filled('gambar') && is_string($request->input('gambar'))) {
             $gambarName = $request->input('gambar');
         }
@@ -57,7 +52,7 @@ class RewardController extends Controller
             'name_reward' => $validated['name_reward'],
             'description' => $validated['description'],
             'poin' => $validated['poin'],
-            'stok' => $stok,
+            'stok' => $request->input('stok', 0),
             'gambar' => $gambarName,
         ]);
 
@@ -113,20 +108,7 @@ class RewardController extends Controller
         ]);
 
         if ($request->hasFile('gambar')) {
-            $file = $request->file('gambar');
-            $gambarName = time().'-'.$file->getClientOriginalName();
-            $destinationPath = public_path('uploads');
-            if (! File::isDirectory($destinationPath)) {
-                File::makeDirectory($destinationPath, 0755, true);
-            }
-
-            // Remove old image if exists
-            if ($reward->gambar && File::exists($destinationPath.'/'.$reward->gambar)) {
-                File::delete($destinationPath.'/'.$reward->gambar);
-            }
-
-            $file->move($destinationPath, $gambarName);
-            $reward->gambar = $gambarName;
+            $reward->gambar = $this->media->storeRewardImage($request->file('gambar'), $reward->gambar);
         } elseif ($request->filled('gambar') && is_string($request->input('gambar'))) {
             $reward->gambar = $request->input('gambar');
         }
@@ -168,13 +150,7 @@ class RewardController extends Controller
             ], 404);
         }
 
-        if ($reward->gambar) {
-            $oldPath = public_path('uploads/'.$reward->gambar);
-            if (File::exists($oldPath)) {
-                File::delete($oldPath);
-            }
-        }
-
+        $this->media->deleteRewardImage($reward->gambar);
         $reward->delete();
 
         return response()->json([

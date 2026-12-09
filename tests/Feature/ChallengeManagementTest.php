@@ -37,8 +37,8 @@ test('challenge management searches titles without a status filter', function ()
     ]));
 
     DB::table('challenge_participants')->insert([
-        'challenge_id' => $matchingChallenge->id,
-        'user_id' => $user->id,
+        'challenge_id' => $matchingChallenge->challenge_id,
+        'user_id' => $user->user_id,
         'current_progress' => 2500,
         'completion_status' => 'in_progress',
         'joined_at' => now(),
@@ -77,7 +77,7 @@ test('authenticated users can create update with preserved banner and delete cha
         ->assertOk()
         ->assertSee(Storage::disk('public')->url($originalBanner));
     $this->assertDatabaseHas('challenges', [
-        'id' => $challenge->id,
+        'challenge_id' => $challenge->challenge_id,
         'title' => 'Walk 10,000 Steps',
         'status' => 'active',
     ]);
@@ -93,8 +93,8 @@ test('authenticated users can create update with preserved banner and delete cha
     expect($challenge->banner_image)->toBe($originalBanner);
 
     DB::table('challenge_participants')->insert([
-        'challenge_id' => $challenge->id,
-        'user_id' => $user->id,
+        'challenge_id' => $challenge->challenge_id,
+        'user_id' => $user->user_id,
         'current_progress' => 0,
         'completion_status' => 'in_progress',
         'joined_at' => now(),
@@ -105,8 +105,8 @@ test('authenticated users can create update with preserved banner and delete cha
         ->delete(route('admin.challenges.destroy', $challenge))
         ->assertRedirect(route('admin.challenges.index'));
 
-    $this->assertDatabaseMissing('challenges', ['id' => $challenge->id]);
-    $this->assertDatabaseMissing('challenge_participants', ['challenge_id' => $challenge->id]);
+    $this->assertDatabaseMissing('challenges', ['challenge_id' => $challenge->challenge_id]);
+    $this->assertDatabaseMissing('challenge_participants', ['challenge_id' => $challenge->challenge_id]);
     Storage::disk('public')->assertMissing($originalBanner);
 });
 

@@ -15,9 +15,9 @@ class UserController extends Controller
     {
         $users = User::query()
             ->when($request->filled('search'), function ($query) use ($request) {
-                $search = '%'.$request->string('search')->trim().'%';
-                $query->where('name', 'like', $search)
-                    ->orWhere('email', 'like', $search);
+                $search = '%'.mb_strtolower($request->string('search')->trim()->value()).'%';
+                $query->whereRaw('LOWER(name) LIKE ?', [$search])
+                    ->orWhereRaw('LOWER(email) LIKE ?', [$search]);
             })
             ->when($request->filled('role'), function ($query) use ($request) {
                 $query->where('role', $request->string('role')->trim());

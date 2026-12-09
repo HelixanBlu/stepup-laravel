@@ -4,13 +4,18 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\Challenge;
-use App\Models\ChallengeParticipant;
+use App\Services\ChallengeService;
+use App\Services\MediaStorageService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\File;
 
 class ChallengeController extends Controller
 {
+    public function __construct(
+        private ChallengeService $challenges,
+        private MediaStorageService $media,
+    ) {}
+
     public function index(): JsonResponse
     {
         $challenges = Challenge::withCount([
@@ -43,10 +48,7 @@ class ChallengeController extends Controller
         ]);
 
         if ($request->hasFile('banner_image')) {
-            $file = $request->file('banner_image');
-            $fileName = time().'-'.$file->getClientOriginalName();
-            $file->move(public_path('uploads'), $fileName);
-            $validated['banner_image'] = $fileName;
+            $validated['banner_image'] = $this->media->storeChallengeBanner($request->file('banner_image'));
         }
 
         $challenge = Challenge::create($validated);
@@ -106,16 +108,10 @@ class ChallengeController extends Controller
         ]);
 
         if ($request->hasFile('banner_image')) {
-            $file = $request->file('banner_image');
-            $fileName = time().'-'.$file->getClientOriginalName();
-            $uploadPath = public_path('uploads');
-
-            if ($challenge->banner_image && File::exists($uploadPath.'/'.$challenge->banner_image)) {
-                File::delete($uploadPath.'/'.$challenge->banner_image);
-            }
-
-            $file->move($uploadPath, $fileName);
-            $validated['banner_image'] = $fileName;
+            $validated['banner_image'] = $this->media->storeChallengeBanner(
+                $request->file('banner_image'),
+                $challenge->banner_image
+            );
         }
 
         $challenge->update($validated);
@@ -139,14 +135,9 @@ class ChallengeController extends Controller
             ], 404);
         }
 
-        if ($challenge->banner_image) {
-            $path = public_path('uploads/'.$challenge->banner_image);
-            if (File::exists($path)) {
-                File::delete($path);
-            }
-        }
-
+        $bannerImage = $challenge->banner_image;
         $challenge->delete();
+        $this->media->deleteChallengeBanner($bannerImage);
 
         return response()->json([
             'success' => true,
@@ -164,28 +155,22 @@ class ChallengeController extends Controller
             'user_id' => ['required', 'integer', 'exists:users,user_id'],
         ]);
 
-        $exists = ChallengeParticipant::where('challenge_id', $validated['challenge_id'])
-            ->where('user_id', $validated['user_id'])
-            ->exists();
+        $result = $this->challenges->join(
+            (int) $validated['challenge_id'],
+            (int) $validated['user_id']
+        );
 
-        if ($exists) {
+        if ($result['error'] === ChallengeService::ERROR_ALREADY_JOINED) {
             return response()->json([
                 'success' => false,
                 'message' => 'User sudah bergabung dengan challenge ini',
             ], 409);
         }
 
-        $participant = ChallengeParticipant::create([
-            'challenge_id' => $validated['challenge_id'],
-            'user_id' => $validated['user_id'],
-            'current_progress' => 0,
-            'completion_status' => 'in_progress',
-        ]);
-
         return response()->json([
             'success' => true,
             'message' => 'Berhasil bergabung dengan challenge',
-            'data' => $participant,
+            'data' => $result['participant'],
         ], 201);
     }
 
@@ -200,31 +185,32 @@ class ChallengeController extends Controller
             'progress' => ['required', 'integer', 'min:0'],
         ]);
 
-        $participant = ChallengeParticipant::where('challenge_id', $validated['challenge_id'])
-            ->where('user_id', $validated['user_id'])
-            ->first();
+        $result = $this->challenges->logProgress(
+            challengeId: (int) $validated['challenge_id'],
+            userId: (int) $validated['user_id'],
+            value: (int) $validated['progress'],
+            incremental: false
+        );
 
-        if (! $participant) {
+        if ($result['error'] === ChallengeService::ERROR_NOT_JOINED) {
             return response()->json([
                 'success' => false,
                 'message' => 'User belum bergabung dengan challenge ini',
             ], 404);
         }
 
-        $challenge = Challenge::find($validated['challenge_id']);
-        $participant->current_progress = $validated['progress'];
-
-        if ($participant->current_progress >= $challenge->goal_value) {
-            $participant->current_progress = $challenge->goal_value;
-            $participant->completion_status = 'completed';
+        if ($result['error'] === ChallengeService::ERROR_ALREADY_COMPLETED) {
+            return response()->json([
+                'success' => true,
+                'message' => 'Progress berhasil diperbarui',
+                'data' => $result['participant'],
+            ]);
         }
-
-        $participant->save();
 
         return response()->json([
             'success' => true,
             'message' => 'Progress berhasil diperbarui',
-            'data' => $participant,
+            'data' => $result['participant'],
         ]);
     }
 }

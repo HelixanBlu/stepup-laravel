@@ -56,7 +56,7 @@ class ProfileController extends Controller
 
         $validated = $request->validate([
             'name' => ['sometimes', 'required', 'string', 'max:255'],
-            'email' => ['sometimes', 'required', 'email', 'unique:users,email,'.$id],
+            'email' => ['sometimes', 'required', 'email', 'unique:users,email,'.$id.',user_id'],
             'foto_profile' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
         ]);
 

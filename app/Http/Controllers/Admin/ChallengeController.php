@@ -4,19 +4,23 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Challenge;
+use App\Services\MediaStorageService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
 
 class ChallengeController extends Controller
 {
+    public function __construct(private MediaStorageService $media) {}
+
     public function index(Request $request): View
     {
+        $search = $request->string('search')->trim()->value();
+
         $challenges = Challenge::query()
             ->withCount('participants')
-            ->when($request->filled('search'), function ($query) use ($request) {
-                $query->where('title', 'like', '%'.$request->string('search')->trim().'%');
+            ->when($search !== '', function ($query) use ($search) {
+                $query->whereRaw('LOWER(title) LIKE ?', ['%'.mb_strtolower($search).'%']);
             })
             ->orderByDesc('challenge_id')
             ->get();
@@ -34,7 +38,7 @@ class ChallengeController extends Controller
         $validated = $this->validatedData($request);
 
         if ($request->hasFile('banner_image')) {
-            $validated['banner_image'] = $request->file('banner_image')->store('challenges', 'public');
+            $validated['banner_image'] = $this->media->storeChallengeBanner($request->file('banner_image'));
         }
 
         Challenge::create($validated);
@@ -53,11 +57,13 @@ class ChallengeController extends Controller
         $validated = $this->validatedData($request);
 
         if ($request->hasFile('banner_image')) {
-            $validated['banner_image'] = $request->file('banner_image')->store('challenges', 'public');
-
-            if ($challenge->banner_image) {
-                Storage::disk('public')->delete($challenge->banner_image);
-            }
+            $validated['banner_image'] = $this->media->storeChallengeBanner(
+                $request->file('banner_image'),
+                $challenge->banner_image
+            );
+        } elseif ($request->boolean('remove_banner') && $challenge->banner_image) {
+            $this->media->deleteChallengeBanner($challenge->banner_image);
+            $validated['banner_image'] = null;
         }
 
         $challenge->update($validated);
@@ -72,9 +78,7 @@ class ChallengeController extends Controller
 
         $challenge->delete();
 
-        if ($bannerImage) {
-            Storage::disk('public')->delete($bannerImage);
-        }
+        $this->media->deleteChallengeBanner($bannerImage);
 
         return redirect()->route('admin.challenges.index')
             ->with('success', 'Challenge dan data terkait berhasil dihapus.');

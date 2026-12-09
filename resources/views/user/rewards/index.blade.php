@@ -156,7 +156,7 @@
                                     <span class="text-sm">🎁</span>
                                 </div>
                                 <div class="flex-1 min-w-0">
-                                    <p class="text-sm font-medium text-gray-900 dark:text-white truncate">{{ $item->nama_reward }}</p>
+                                <p class="text-sm font-medium text-gray-900 dark:text-white truncate">{{ $item->reward?->name_reward ?? '-' }}</p>
                                     <p class="text-xs text-gray-400">{{ $item->tanggal_redeem?->format('d M Y, H:i') }}</p>
                                 </div>
                                 <span class="text-sm font-semibold text-red-500 shrink-0">-{{ number_format($item->poin_digunakan) }} pts</span>

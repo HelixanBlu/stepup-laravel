@@ -23,7 +23,7 @@
         <div class="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
             @foreach ($challenges as $challenge)
                 <article class="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm dark:border-gray-700 dark:bg-gray-800">
-                    @if ($challenge->banner_image && Storage::disk('public')->exists($challenge->banner_image))
+                    @if ($challenge->banner_image)
                         <img src="{{ Storage::disk('public')->url($challenge->banner_image) }}" alt="{{ $challenge->title }}" class="h-40 w-full object-cover">
                     @else
                         <div class="flex h-40 items-center justify-center bg-gradient-to-br from-indigo-500 to-purple-700">
@@ -50,7 +50,7 @@
                             <span class="truncate text-xs text-gray-400">{{ $challenge->badge_reward ? 'Badge: '.$challenge->badge_reward : 'Tanpa badge reward' }}</span>
                             <div class="flex shrink-0 items-center gap-2">
                                 <a href="{{ route('admin.challenges.edit', $challenge) }}" class="inline-flex items-center gap-1 rounded-md bg-amber-50 px-2.5 py-1.5 text-xs font-medium text-amber-700 transition-colors hover:bg-amber-100 dark:bg-amber-900/20 dark:text-amber-400 dark:hover:bg-amber-900/40">Edit</a>
-                                <form method="POST" action="{{ route('admin.challenges.destroy', $challenge) }}" onsubmit="return confirm('Hapus challenge ini? Semua data peserta dan collection terkait akan ikut terhapus.')">
+                                <form method="POST" action="{{ route('admin.challenges.destroy', $challenge) }}" onsubmit="return confirm('Hapus challenge ini? Semua data peserta terkait akan ikut terhapus.')">
                                     @csrf
                                     @method('DELETE')
                                     <button type="submit" class="inline-flex items-center gap-1 rounded-md bg-red-50 px-2.5 py-1.5 text-xs font-medium text-red-700 transition-colors hover:bg-red-100 dark:bg-red-900/20 dark:text-red-400 dark:hover:bg-red-900/40">Hapus</button>

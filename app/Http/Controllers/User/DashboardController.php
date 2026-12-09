@@ -18,7 +18,7 @@ class DashboardController extends Controller
 
         $activeChallenges = Challenge::where('status', 'active')
             ->withCount('participants')
-            ->with(['participants' => fn ($q) => $q->where('user_id', $user->id)])
+            ->with(['participants' => fn ($q) => $q->where('user_id', $user->user_id)])
             ->orderByDesc('created_at')
             ->limit(3)
             ->get()
@@ -35,6 +35,7 @@ class DashboardController extends Controller
             });
 
         $recentRedemptions = $user->redemptions()
+            ->with('reward:reward_id,name_reward,gambar')
             ->orderByDesc('tanggal_redeem')
             ->limit(3)
             ->get();

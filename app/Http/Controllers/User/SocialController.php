@@ -6,13 +6,15 @@ use App\Http\Controllers\Controller;
 use App\Models\Comment;
 use App\Models\Social;
 use App\Models\User;
+use App\Services\MediaStorageService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\File;
 use Illuminate\View\View;
 
 class SocialController extends Controller
 {
+    public function __construct(private MediaStorageService $media) {}
+
     public function index(): View
     {
         return view('user.socials.index');
@@ -56,15 +58,7 @@ class SocialController extends Controller
 
         $gambarName = null;
         if ($request->hasFile('gambar')) {
-            $file = $request->file('gambar');
-            $gambarName = time().'-'.$file->getClientOriginalName();
-            $uploadPath = public_path('uploads/socials');
-
-            if (! File::isDirectory($uploadPath)) {
-                File::makeDirectory($uploadPath, 0755, true);
-            }
-
-            $file->move($uploadPath, $gambarName);
+            $gambarName = $this->media->storeSocialImage($request->file('gambar'));
         }
 
         $post = Social::create([
@@ -107,13 +101,7 @@ class SocialController extends Controller
             return response()->json(['success' => false, 'message' => 'Anda tidak berhak menghapus post ini.'], 403);
         }
 
-        if ($post->gambar) {
-            $path = public_path('uploads/socials/'.$post->gambar);
-            if (File::exists($path)) {
-                File::delete($path);
-            }
-        }
-
+        $this->media->deleteSocialImage($post->gambar);
         $post->delete();
 
         return response()->json(['success' => true, 'message' => 'Post berhasil dihapus.']);
@@ -130,7 +118,7 @@ class SocialController extends Controller
                 'nama_user' => $c->user?->name ?? 'User',
                 'komentar' => $c->komentar,
                 'created_at' => $c->created_at?->diffForHumans(),
-                'is_mine' => $c->user_id === auth()->id(),
+                'is_mine' => (int) $c->user_id === (int) auth()->id(),
             ]);
 
         return response()->json(['success' => true, 'data' => $comments]);
@@ -160,6 +148,23 @@ class SocialController extends Controller
                 'is_mine' => true,
             ],
         ], 201);
+    }
+
+    public function destroyComment(int $id): JsonResponse
+    {
+        $comment = Comment::find($id);
+
+        if (! $comment) {
+            return response()->json(['success' => false, 'message' => 'Komentar tidak ditemukan.'], 404);
+        }
+
+        if ((int) $comment->user_id !== (int) auth()->id()) {
+            return response()->json(['success' => false, 'message' => 'Anda tidak berhak menghapus komentar ini.'], 403);
+        }
+
+        $comment->delete();
+
+        return response()->json(['success' => true, 'message' => 'Komentar berhasil dihapus.']);
     }
 
     public function leaderboard(): JsonResponse

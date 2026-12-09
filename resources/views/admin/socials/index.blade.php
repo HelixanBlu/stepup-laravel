@@ -66,7 +66,11 @@
                         @endif
                     </div>
 
-                    <div class="mt-4 flex justify-end">
+                    <div class="mt-4 flex justify-end gap-2">
+                        <a href="{{ route('admin.socials.comments', $post) }}"
+                           class="rounded-md bg-indigo-50 px-3 py-1.5 text-xs font-medium text-indigo-700 hover:bg-indigo-100 dark:bg-indigo-900/20 dark:text-indigo-400 dark:hover:bg-indigo-900/40 transition-colors">
+                            Lihat Komentar ({{ $post->comments_count }})
+                        </a>
                         <form method="POST" action="{{ route('admin.socials.destroy', $post) }}"
                               onsubmit="return confirm('Hapus postingan ini?')">
                             @csrf

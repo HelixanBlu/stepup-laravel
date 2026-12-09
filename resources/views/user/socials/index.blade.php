@@ -253,12 +253,15 @@ function loadComments(postId) {
                 return;
             }
             list.innerHTML = data.data.map(c => `
-                <div class="flex gap-3">
+                <div class="flex gap-3" id="comment-${c.id}">
                     <div class="w-8 h-8 rounded-full bg-violet-100 dark:bg-violet-900/30 flex items-center justify-center text-xs font-bold text-violet-600 dark:text-violet-400 shrink-0">
                         ${c.nama_user?.[0]?.toUpperCase() ?? 'U'}
                     </div>
                     <div class="flex-1 rounded-xl bg-gray-50 dark:bg-gray-700/50 px-3 py-2">
-                        <p class="text-xs font-semibold text-gray-900 dark:text-white">${c.nama_user} <span class="font-normal text-gray-400 ml-1">${c.created_at}</span></p>
+                        <div class="flex items-start justify-between gap-2">
+                            <p class="text-xs font-semibold text-gray-900 dark:text-white">${c.nama_user} <span class="font-normal text-gray-400 ml-1">${c.created_at}</span></p>
+                            ${c.is_mine ? `<button onclick="deleteComment(${c.id}, ${postId})" class="shrink-0 text-xs text-red-500 hover:text-red-700 font-medium leading-none mt-0.5">Hapus</button>` : ''}
+                        </div>
                         <p class="text-sm text-gray-700 dark:text-gray-300 mt-0.5">${c.komentar}</p>
                     </div>
                 </div>
@@ -290,6 +293,29 @@ document.getElementById('formComment').addEventListener('submit', function(e) {
         })
         .catch(() => showToast('error', 'Koneksi gagal.'));
 });
+
+function deleteComment(commentId, postId) {
+    if (!confirm('Hapus komentar ini?')) return;
+
+    fetch(`{{ url('user/socials/comments') }}/${commentId}`, {
+        method: 'DELETE',
+        headers: { 'X-CSRF-TOKEN': CSRF, 'Accept': 'application/json' }
+    })
+    .then(r => r.json())
+    .then(data => {
+        if (data.success) {
+            document.getElementById('comment-' + commentId)?.remove();
+            const list = document.getElementById('commentList');
+            if (list && list.children.length === 0) {
+                list.innerHTML = `<p class="text-sm text-gray-400 text-center py-6">Belum ada komentar. Jadilah yang pertama!</p>`;
+            }
+            loadPosts();
+        } else {
+            showToast('error', data.message);
+        }
+    })
+    .catch(() => showToast('error', 'Koneksi gagal.'));
+}
 
 // =====================
 // LEADERBOARD

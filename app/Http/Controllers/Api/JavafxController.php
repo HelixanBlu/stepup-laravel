@@ -109,7 +109,7 @@ class JavafxController extends Controller
 
         $validated = $request->validate([
             'name' => ['sometimes', 'required', 'string', 'max:255'],
-            'email' => ['sometimes', 'required', 'email', 'unique:users,email,'.$id],
+            'email' => ['sometimes', 'required', 'email', 'unique:users,email,'.$id.',user_id'],
             'role' => ['sometimes', 'in:user,admin'],
             'status' => ['sometimes', 'in:active,inactive'],
             'poin' => ['sometimes', 'integer', 'min:0'],
