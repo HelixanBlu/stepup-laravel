@@ -147,23 +147,18 @@ class ChallengeController extends Controller
 
     /**
      * User joins a challenge.
+     * challenge_id comes from the URL; user_id from the authenticated token.
      */
-    public function join(Request $request): JsonResponse
+    public function join(Request $request, int $challenge): JsonResponse
     {
-        $validated = $request->validate([
-            'challenge_id' => ['required', 'integer', 'exists:challenges,challenge_id'],
-            'user_id' => ['required', 'integer', 'exists:users,user_id'],
-        ]);
+        $userId = $request->user()->user_id;
 
-        $result = $this->challenges->join(
-            (int) $validated['challenge_id'],
-            (int) $validated['user_id']
-        );
+        $result = $this->challenges->join($challenge, $userId);
 
         if ($result['error'] === ChallengeService::ERROR_ALREADY_JOINED) {
             return response()->json([
                 'success' => false,
-                'message' => 'User sudah bergabung dengan challenge ini',
+                'message' => 'Anda sudah bergabung dengan challenge ini',
             ], 409);
         }
 
@@ -176,18 +171,19 @@ class ChallengeController extends Controller
 
     /**
      * Log progress on a challenge participation.
+     * challenge_id comes from the URL; user_id from the authenticated token.
      */
-    public function logProgress(Request $request): JsonResponse
+    public function logProgress(Request $request, int $challenge): JsonResponse
     {
         $validated = $request->validate([
-            'challenge_id' => ['required', 'integer', 'exists:challenges,challenge_id'],
-            'user_id' => ['required', 'integer', 'exists:users,user_id'],
             'progress' => ['required', 'integer', 'min:0'],
         ]);
 
+        $userId = $request->user()->user_id;
+
         $result = $this->challenges->logProgress(
-            challengeId: (int) $validated['challenge_id'],
-            userId: (int) $validated['user_id'],
+            challengeId: $challenge,
+            userId: $userId,
             value: (int) $validated['progress'],
             incremental: false
         );
@@ -195,16 +191,8 @@ class ChallengeController extends Controller
         if ($result['error'] === ChallengeService::ERROR_NOT_JOINED) {
             return response()->json([
                 'success' => false,
-                'message' => 'User belum bergabung dengan challenge ini',
+                'message' => 'Anda belum bergabung dengan challenge ini',
             ], 404);
-        }
-
-        if ($result['error'] === ChallengeService::ERROR_ALREADY_COMPLETED) {
-            return response()->json([
-                'success' => true,
-                'message' => 'Progress berhasil diperbarui',
-                'data' => $result['participant'],
-            ]);
         }
 
         return response()->json([

@@ -35,16 +35,21 @@ class SocialController extends Controller
         ]);
     }
 
+    /**
+     * Create a new post for the authenticated user.
+     * user_id is taken from the token — not from the request body.
+     */
     public function store(Request $request): JsonResponse
     {
         $validated = $request->validate([
-            'user_id' => ['required', 'integer', 'exists:users,user_id'],
             'deskripsi' => ['nullable', 'string'],
             'langkah' => ['nullable', 'integer', 'min:0'],
             'jarak' => ['nullable', 'numeric', 'min:0'],
             'kalori' => ['nullable', 'integer', 'min:0'],
             'gambar' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:4096'],
         ]);
+
+        $validated['user_id'] = $request->user()->user_id;
 
         if ($request->hasFile('gambar')) {
             $validated['gambar'] = $this->media->storeSocialImage($request->file('gambar'));
@@ -77,6 +82,9 @@ class SocialController extends Controller
         ]);
     }
 
+    /**
+     * Update a post. Only the post owner or admin may edit.
+     */
     public function update(Request $request, int|string|null $id = null): JsonResponse
     {
         $id = $id ?? $request->input('social_id');
@@ -87,6 +95,14 @@ class SocialController extends Controller
                 'success' => false,
                 'message' => "Post dengan ID {$id} tidak ditemukan",
             ], 404);
+        }
+
+        $authUser = $request->user();
+        if ($post->user_id !== $authUser->user_id && $authUser->role !== 'admin') {
+            return response()->json([
+                'success' => false,
+                'message' => 'Anda tidak memiliki izin untuk mengedit post ini',
+            ], 403);
         }
 
         $validated = $request->validate([
@@ -110,6 +126,9 @@ class SocialController extends Controller
         ]);
     }
 
+    /**
+     * Delete a post. Only the post owner or admin may delete.
+     */
     public function destroy(Request $request, int|string|null $id = null): JsonResponse
     {
         $id = $id ?? $request->input('social_id');
@@ -120,6 +139,14 @@ class SocialController extends Controller
                 'success' => false,
                 'message' => "Post dengan ID {$id} tidak ditemukan",
             ], 404);
+        }
+
+        $authUser = $request->user();
+        if ($post->user_id !== $authUser->user_id && $authUser->role !== 'admin') {
+            return response()->json([
+                'success' => false,
+                'message' => 'Anda tidak memiliki izin untuk menghapus post ini',
+            ], 403);
         }
 
         $this->media->deleteSocialImage($post->gambar);
@@ -155,13 +182,17 @@ class SocialController extends Controller
         ]);
     }
 
-    public function postComment(Request $request): JsonResponse
+    /**
+     * Post a comment. social_id from URL; user_id from token.
+     */
+    public function postComment(Request $request, int $community): JsonResponse
     {
         $validated = $request->validate([
-            'social_id' => ['required', 'integer', 'exists:socials,social_id'],
-            'user_id' => ['nullable', 'integer', 'exists:users,user_id'],
             'komentar' => ['required', 'string'],
         ]);
+
+        $validated['social_id'] = $community;
+        $validated['user_id'] = $request->user()->user_id;
 
         $comment = Comment::create($validated);
         $comment->load('user:user_id,name');
@@ -180,6 +211,9 @@ class SocialController extends Controller
         ], 201);
     }
 
+    /**
+     * Delete a comment. Only the comment owner or admin may delete.
+     */
     public function deleteComment(Request $request, int|string|null $id = null): JsonResponse
     {
         $id = $id ?? $request->input('id');
@@ -190,6 +224,14 @@ class SocialController extends Controller
                 'success' => false,
                 'message' => "Komentar dengan ID {$id} tidak ditemukan",
             ], 404);
+        }
+
+        $authUser = $request->user();
+        if ($comment->user_id !== $authUser->user_id && $authUser->role !== 'admin') {
+            return response()->json([
+                'success' => false,
+                'message' => 'Anda tidak memiliki izin untuk menghapus komentar ini',
+            ], 403);
         }
 
         $comment->delete();

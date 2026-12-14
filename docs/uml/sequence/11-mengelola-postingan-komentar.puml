@@ -1,0 +1,187 @@
+@startuml 11-mengelola-postingan-komentar
+' ============================================================
+'  UC-11: Mengelola Postingan & Komentar
+'  Aktor   : Pengguna
+'  Routes  :
+'    GET    /user/socials              SocialController::index()
+'    GET    /user/socials/posts        SocialController::getPosts()
+'    POST   /user/socials              SocialController::store()
+'    DELETE /user/socials/{id}         SocialController::destroy()
+'    GET    /user/socials/{id}/comments SocialController::getComments()
+'    POST   /user/socials/comment      SocialController::postComment()
+'    DELETE /user/socials/comments/{id} SocialController::destroyComment()
+'  Boundary: user/socials/index.blade.php
+'            (modal post, modal komentar, JS fetch)
+'  Control : User\SocialController, MediaStorageService
+'  Entity  : Social, Comment, User
+' ============================================================
+
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam defaultFontName "Arial"
+skinparam defaultFontSize 11
+skinparam sequenceMessageAlign center
+skinparam responseMessageBelowArrow true
+skinparam ParticipantPadding 20
+skinparam BoxPadding 10
+
+skinparam actor {
+  BackgroundColor #FFFFFF
+  BorderColor #000000
+  FontColor #000000
+}
+skinparam boundary {
+  BackgroundColor #FFFFFF
+  BorderColor #000000
+  FontColor #000000
+}
+skinparam control {
+  BackgroundColor #FFFFFF
+  BorderColor #000000
+  FontColor #000000
+}
+skinparam entity {
+  BackgroundColor #FFFFFF
+  BorderColor #000000
+  FontColor #000000
+}
+skinparam sequence {
+  ArrowColor #000000
+  LifeLineBorderColor #000000
+  LifeLineBackgroundColor #FFFFFF
+  GroupBorderColor #000000
+  GroupBackgroundColor #FFFFFF
+  GroupHeaderFontColor #000000
+  DividerBackgroundColor #FFFFFF
+  DividerBorderColor #000000
+}
+
+actor       "Pengguna"                      as Pengguna
+boundary    "user/socials/index.blade.php"  as SocialView
+control     "User\SocialController"         as SocialCtrl
+control     "MediaStorageService"           as MediaSvc
+entity      "Social"                        as SocialModel
+entity      "Comment"                       as CommentModel
+entity      "User"                          as UserModel
+
+== Memuat Halaman Socials ==
+
+Pengguna    ->  SocialCtrl      : GET /user/socials
+activate SocialCtrl
+SocialCtrl  ->  SocialView      : view('user.socials.index')
+SocialView  --> Pengguna        : Halaman kosong + JS loadPosts() dipanggil
+deactivate SocialCtrl
+
+SocialView  ->  SocialCtrl      : GET /user/socials/posts (fetch JS)
+activate SocialCtrl
+SocialCtrl  ->  SocialModel     : Social::with('user:...')\n->withCount('comments')\n->orderByDesc('created_at')->get()\nmap → {is_mine, nama_user, ...}
+activate SocialModel
+SocialModel --> SocialCtrl      : $posts collection
+deactivate SocialModel
+SocialCtrl  --> SocialView      : JSON {success, data:[posts]}
+deactivate SocialCtrl
+SocialView  --> Pengguna        : Render feed postingan
+
+== ALUR A: Membuat Postingan ==
+
+Pengguna    ->  SocialView      : Klik "Buat Postingan"\n→ tampil modal form
+activate SocialView
+SocialView  --> Pengguna        : Modal:\ndeskripsi, langkah, jarak (km),\nkalori, upload gambar
+deactivate SocialView
+
+Pengguna    ->  SocialCtrl      : POST /user/socials\n{deskripsi, langkah, jarak,\nkalori, gambar?}\n(FormData + fetch JS)
+activate SocialCtrl
+SocialCtrl  ->  SocialCtrl      : validate()\n[deskripsi max:500,\nlangkah int, jarak numeric,\nkalori int, gambar image max:4096]
+
+alt Ada file gambar
+    SocialCtrl ->  MediaSvc     : storeSocialImage($file)
+    activate MediaSvc
+    MediaSvc   ->  MediaSvc     : simpan ke public/uploads/socials/\nreturn filename unik
+    MediaSvc   --> SocialCtrl   : $filename
+    deactivate MediaSvc
+end
+
+SocialCtrl  ->  SocialModel     : Social::create([\nuser_id=auth()->id(),\ndeskripsi, gambar,\nlangkah, jarak, kalori\n])
+activate SocialModel
+SocialModel --> SocialCtrl      : $post
+deactivate SocialModel
+SocialCtrl  --> SocialView      : JSON 201 {success:true, data:post}
+deactivate SocialCtrl
+SocialView  --> Pengguna        : closeModal + toast + loadPosts()
+
+== ALUR B: Menghapus Postingan Sendiri ==
+
+Pengguna    ->  SocialView      : Klik "Hapus" pada post milik sendiri\n(is_mine = true)\n→ confirm dialog
+SocialView  ->  SocialCtrl      : DELETE /user/socials/{id}\n(fetch JS + X-CSRF-TOKEN header)
+activate SocialCtrl
+SocialCtrl  ->  SocialModel     : Social::find(id)
+activate SocialModel
+SocialModel --> SocialCtrl      : $post | null
+deactivate SocialModel
+
+alt Post tidak ditemukan
+    SocialCtrl --> SocialView   : JSON 404 {success:false}
+else Bukan milik sendiri & bukan admin
+    SocialCtrl --> SocialView   : JSON 403 {success:false}
+else Milik sendiri
+    SocialCtrl ->  MediaSvc     : deleteSocialImage($post->gambar)
+    activate MediaSvc
+    MediaSvc   --> SocialCtrl   : file dihapus
+    deactivate MediaSvc
+    SocialCtrl ->  SocialModel  : $post->delete()
+    activate SocialModel
+    SocialModel --> SocialCtrl  : deleted
+    deactivate SocialModel
+    SocialCtrl --> SocialView   : JSON 200 {success:true}
+    SocialView  --> Pengguna    : Hapus elemen DOM + toast
+end
+deactivate SocialCtrl
+
+== ALUR C: Melihat & Menulis Komentar ==
+
+Pengguna    ->  SocialView      : Klik "N komentar"\n→ tampil modal komentar
+activate SocialView
+SocialView  ->  SocialCtrl      : GET /user/socials/{id}/comments (fetch JS)
+deactivate SocialView
+activate SocialCtrl
+SocialCtrl  ->  CommentModel    : Comment::where(social_id)\n->with('user:user_id,name')\n->orderBy('created_at')->get()
+activate CommentModel
+CommentModel --> SocialCtrl     : $comments [{id, nama_user,\nkomentar, is_mine}]
+deactivate CommentModel
+SocialCtrl  --> SocialView      : JSON {success, data:[comments]}
+SocialView  --> Pengguna        : Render daftar komentar
+
+Pengguna    ->  SocialView      : Ketik komentar + klik "Kirim"
+activate SocialView
+SocialView  ->  SocialCtrl      : POST /user/socials/comment\n{social_id, komentar}\n(FormData + fetch JS)
+deactivate SocialView
+activate SocialCtrl
+SocialCtrl  ->  SocialCtrl      : validate(social_id exists,\nkomentar max:500)
+SocialCtrl  ->  CommentModel    : Comment::create([\nsocial_id, user_id=auth()->id(),\nkomentar\n])
+activate CommentModel
+CommentModel --> SocialCtrl     : $comment
+deactivate CommentModel
+SocialCtrl  --> SocialView      : JSON 201 {data:{id, nama_user,\nkomentar, is_mine}}
+SocialView  --> Pengguna        : loadComments() + loadPosts() (update count)
+
+== ALUR D: Menghapus Komentar Sendiri ==
+
+Pengguna    ->  SocialCtrl      : DELETE /user/socials/comments/{id}\n(fetch JS + confirm)
+activate SocialCtrl
+SocialCtrl  ->  CommentModel    : Comment::find(id)
+activate CommentModel
+CommentModel --> SocialCtrl     : $comment | null
+deactivate CommentModel
+
+alt Bukan milik sendiri
+    SocialCtrl --> Pengguna     : JSON 403 {success:false}
+else Milik sendiri
+    SocialCtrl ->  CommentModel : $comment->delete()
+    activate CommentModel
+    CommentModel --> SocialCtrl : deleted
+    deactivate CommentModel
+    SocialCtrl --> Pengguna     : JSON 200 {success:true}\n→ JS hapus elemen DOM
+end
+deactivate SocialCtrl
+
+@enduml

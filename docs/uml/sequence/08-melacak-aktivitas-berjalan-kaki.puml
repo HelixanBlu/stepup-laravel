@@ -1,0 +1,127 @@
+@startuml 08-melacak-aktivitas-berjalan-kaki
+' ============================================================
+'  UC-08: Melacak Aktivitas Berjalan Kaki
+'  Aktor   : Pengguna
+'  Relasi  : <<extend>> dari UC-07 (Memperbarui Progress)
+'
+'  ⚠ CATATAN AUDIT (WAJIB BACA):
+'  Fitur tracking langkah/GPS/timer TIDAK ADA di codebase
+'  saat ini. Tidak ditemukan implementasi:
+'    - Sensor pedometer / accelerometer (Android/iOS API)
+'    - GPS tracking / Geolocation API di Blade/JS
+'    - Timer aktivitas (countdown/stopwatch)
+'    - Background service di JavaFX maupun web
+'  Yang ADA di kode: form input manual langkah (langkah),
+'  jarak (jarak), kalori (kalori) di Social post form
+'  (user/socials/index.blade.php) dan field challenge
+'  progress (progress_value) yang diisi pengguna secara
+'  manual via modal.
+'
+'  Diagram ini menggambarkan alur LOGIS yang diharapkan
+'  jika fitur tracking diiimplementasikan mengikuti pola
+'  integrasi ke endpoint POST /user/challenges/log_progress
+'  dan POST /user/socials (yang sudah ada di backend).
+' ============================================================
+
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam defaultFontName "Arial"
+skinparam defaultFontSize 11
+skinparam sequenceMessageAlign center
+skinparam responseMessageBelowArrow true
+skinparam ParticipantPadding 20
+skinparam BoxPadding 10
+
+skinparam actor {
+  BackgroundColor #FFFFFF
+  BorderColor #000000
+  FontColor #000000
+}
+skinparam boundary {
+  BackgroundColor #FFFFFF
+  BorderColor #000000
+  FontColor #000000
+}
+skinparam control {
+  BackgroundColor #FFFFFF
+  BorderColor #000000
+  FontColor #000000
+}
+skinparam entity {
+  BackgroundColor #FFFFFF
+  BorderColor #000000
+  FontColor #000000
+}
+skinparam sequence {
+  ArrowColor #000000
+  LifeLineBorderColor #000000
+  LifeLineBackgroundColor #FFFFFF
+  GroupBorderColor #000000
+  GroupBackgroundColor #FFFFFF
+  GroupHeaderFontColor #000000
+  DividerBackgroundColor #FFFFFF
+  DividerBorderColor #000000
+}
+
+actor       "Pengguna"                              as Pengguna
+boundary    "ActivityTracker\n(BELUM DIIMPLEMENTASI)"   as TrackerUI
+boundary    "user/challenges/index.blade.php"       as ChalView
+boundary    "user/socials/index.blade.php"          as SocialView
+control     "User\ChallengeController"              as ChalCtrl
+control     "User\SocialController"                 as SocialCtrl
+entity      "ChallengeParticipant"                  as CPModel
+entity      "Social"                                as SocialModel
+
+note over TrackerUI
+  ⚠ Komponen ini BELUM ada di codebase.
+  Sensor (pedometer/GPS) hanya tersedia
+  di aplikasi native (Android/iOS/JavaFX).
+  Web browser memerlukan Geolocation API
+  + step-counter API yang belum dikodekan.
+end note
+
+== ALUR LOGIS (Rencana Implementasi) ==
+
+Pengguna    ->  TrackerUI       : Mulai sesi aktivitas\n(tap "Mulai Jalan")
+activate TrackerUI
+TrackerUI   ->  TrackerUI       : [BELUM ADA] Akses\nGeolocation API /\nAccelerometer API
+TrackerUI   -->  Pengguna       : [BELUM ADA] Tampil:\n- Langkah real-time\n- Jarak (km)\n- Kalori estimasi\n- Timer durasi
+deactivate TrackerUI
+
+Pengguna    ->  TrackerUI       : Selesai aktivitas\n(tap "Berhenti")
+activate TrackerUI
+TrackerUI   ->  TrackerUI       : [BELUM ADA] Hitung total:\nlangkah, jarak_km, kalori
+deactivate TrackerUI
+
+== Integrasi Existing: Update Progress Challenge ==
+
+note over Pengguna, ChalView
+  Bagian ini SUDAH ADA di kode aktual.
+  Pengguna mengisi data aktivitas secara MANUAL.
+end note
+
+Pengguna    ->  ChalView        : Input progress_value (langkah/km/menit)\ndi modal "Update Progress"
+ChalView    ->  ChalCtrl        : POST /user/challenges/log_progress\n{challenge_id, progress_value}
+activate ChalCtrl
+ChalCtrl    ->  CPModel         : (via ChallengeService::logProgress)\ncurrent_progress += progress_value
+activate CPModel
+CPModel     --> ChalCtrl        : tersimpan
+deactivate CPModel
+ChalCtrl    --> Pengguna        : JSON {success, progress_percent,\njust_completed, sisa_poin}
+deactivate ChalCtrl
+
+== Integrasi Existing: Bagikan ke Socials ==
+
+Pengguna    ->  SocialView      : Isi form Social post:\n{deskripsi, langkah, jarak,\nkalori, gambar (opsional)}
+activate SocialView
+SocialView  ->  SocialCtrl      : POST /user/socials\n{deskripsi, langkah, jarak,\nkalori, gambar?}
+deactivate SocialView
+activate SocialCtrl
+SocialCtrl  ->  SocialModel     : Social::create([user_id,\ndeskripsi, langkah, jarak,\nkalori, gambar])
+activate SocialModel
+SocialModel --> SocialCtrl      : $post
+deactivate SocialModel
+SocialCtrl  --> Pengguna        : JSON 201 {success:true,\ndata: post}
+deactivate SocialCtrl
+
+@enduml

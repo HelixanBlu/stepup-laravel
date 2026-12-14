@@ -1,0 +1,132 @@
+@startuml 04-mengelola-profil-akun
+' ============================================================
+'  UC-04: Mengelola Profil & Akun
+'  Aktor   : Pengguna / Admin
+'  Routes  :
+'    GET    /profile         ProfileController::edit
+'    PATCH  /profile         ProfileController::update
+'    PUT    /password        PasswordController::update
+'    DELETE /profile         ProfileController::destroy
+'  Semua: middleware('auth')
+'  Boundary: profile/edit.blade.php + 3 partials
+'  Control : ProfileController, PasswordController
+'  Entity  : User
+' ============================================================
+
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam defaultFontName "Arial"
+skinparam defaultFontSize 11
+skinparam sequenceMessageAlign center
+skinparam responseMessageBelowArrow true
+skinparam ParticipantPadding 20
+skinparam BoxPadding 10
+
+skinparam actor {
+  BackgroundColor #FFFFFF
+  BorderColor #000000
+  FontColor #000000
+}
+skinparam boundary {
+  BackgroundColor #FFFFFF
+  BorderColor #000000
+  FontColor #000000
+}
+skinparam control {
+  BackgroundColor #FFFFFF
+  BorderColor #000000
+  FontColor #000000
+}
+skinparam entity {
+  BackgroundColor #FFFFFF
+  BorderColor #000000
+  FontColor #000000
+}
+skinparam sequence {
+  ArrowColor #000000
+  LifeLineBorderColor #000000
+  LifeLineBackgroundColor #FFFFFF
+  GroupBorderColor #000000
+  GroupBackgroundColor #FFFFFF
+  GroupHeaderFontColor #000000
+  DividerBackgroundColor #FFFFFF
+  DividerBorderColor #000000
+}
+
+actor       "Pengguna / Admin"      as Aktor
+boundary    "profile/edit.blade.php\n(+ 3 partials)"  as ProfileView
+control     "ProfileController"     as ProfileCtrl
+control     "PasswordController"    as PassCtrl
+entity      "User"                  as UserModel
+
+== Membuka Halaman Profil ==
+
+Aktor       ->  ProfileCtrl     : GET /profile
+activate ProfileCtrl
+ProfileCtrl ->  ProfileView     : view('profile.edit', [user])
+ProfileView --> Aktor           : Tampil 3 section:\n1. Update profil (name, email)\n2. Update password\n3. Hapus akun
+deactivate ProfileCtrl
+
+== ALUR A: Update Info Profil (name & email) ==
+
+Aktor       ->  ProfileCtrl     : PATCH /profile\n{name, email}
+activate ProfileCtrl
+ProfileCtrl ->  ProfileCtrl     : ProfileUpdateRequest::validate()\n[name required, email unique]
+
+ProfileCtrl ->  UserModel       : $user->fill(validated)
+activate UserModel
+
+alt Email berubah
+    ProfileCtrl ->  UserModel   : $user->email_verified_at = null
+    note right : Paksa re-verifikasi\nemail baru
+end
+
+UserModel   --> ProfileCtrl     : (dirty)
+deactivate UserModel
+
+ProfileCtrl ->  UserModel       : $user->save()
+activate UserModel
+UserModel   --> ProfileCtrl     : tersimpan
+deactivate UserModel
+
+ProfileCtrl --> Aktor           : Redirect /profile\n+ status 'profile-updated'
+deactivate ProfileCtrl
+
+== ALUR B: Update Password ==
+
+Aktor       ->  PassCtrl        : PUT /password\n{current_password,\npassword, password_confirmation}
+activate PassCtrl
+PassCtrl    ->  PassCtrl        : validate()\n[current_password, min:8 confirmed]
+
+alt Password lama salah
+    PassCtrl --> Aktor          : back() + error 'updatePassword'\n'current_password'
+else Password valid
+    PassCtrl ->  UserModel      : $request->user()->update(\n['password' => Hash::make()])\n
+    activate UserModel
+    UserModel --> PassCtrl      : tersimpan
+    deactivate UserModel
+    PassCtrl --> Aktor          : back() + status 'password-updated'
+end
+deactivate PassCtrl
+
+== ALUR C: Hapus Akun ==
+
+Aktor       ->  ProfileCtrl     : DELETE /profile\n{password}\n(dari modal konfirmasi)
+activate ProfileCtrl
+ProfileCtrl ->  ProfileCtrl     : validateWithBag('userDeletion')\n[password current_password]
+
+alt Password Salah
+    ProfileCtrl --> Aktor       : back() + error bag 'userDeletion'
+else Password Benar
+    ProfileCtrl ->  ProfileCtrl : Auth::logout()
+    ProfileCtrl ->  UserModel   : $user->delete()
+    activate UserModel
+    note right : CASCADE: semua ChallengeParticipant,\nRedemption, Social, Comment\nmilik user ikut terhapus
+    UserModel   --> ProfileCtrl : deleted
+    deactivate UserModel
+    ProfileCtrl ->  ProfileCtrl : session()->invalidate()\nsession()->regenerateToken()
+    ProfileCtrl --> Aktor       : Redirect /
+end
+deactivate ProfileCtrl
+
+@enduml

@@ -1,0 +1,240 @@
+@startuml usecase-stepup-utama
+
+' ============================================================
+' StepUp — Use Case Diagram (Sistem Utama: Web & Core Logic)
+' UML 2.5 | Generated from actual Laravel source code audit
+' ============================================================
+
+left to right direction
+
+skinparam packageStyle rectangle
+skinparam shadowing false
+skinparam roundcorner 12
+skinparam nodesep 22
+skinparam ranksep 70
+skinparam defaultFontName "Segoe UI"
+skinparam defaultFontSize 11
+
+skinparam actor {
+  BackgroundColor #DBEAFE
+  BorderColor     #1D4ED8
+  FontColor       #1E3A5F
+  FontStyle       bold
+}
+
+skinparam usecase {
+  BackgroundColor #F8FAFC
+  BorderColor     #475569
+  FontColor       #1E293B
+  ArrowColor      #64748B
+}
+
+skinparam package {
+  BackgroundColor #FFFFFF
+  BorderColor     #CBD5E1
+  FontColor       #334155
+  FontStyle       bold
+}
+
+skinparam note {
+  BackgroundColor #FFFBEB
+  BorderColor     #F59E0B
+  FontColor       #78350F
+  FontSize        9
+}
+
+' ============================================================
+' ACTORS
+' ============================================================
+
+actor "User"         as user  #DBEAFE
+actor "Admin"        as admin #FCE7F3
+
+actor "Email Server\n(SMTP)" as smtp <<Secondary>> #D1FAE5
+
+' ============================================================
+' SYSTEM BOUNDARY
+' ============================================================
+
+rectangle "Sistem StepUp" {
+
+  ' ----------------------------------------------------------
+  ' PACKAGE 1: Autentikasi & Profil
+  ' ----------------------------------------------------------
+  package "Autentikasi & Profil" as PKG_AUTH {
+
+    usecase "Mendaftar Akun"               as UC_REGISTER
+    usecase "Login"                        as UC_LOGIN
+    usecase "Logout"                       as UC_LOGOUT
+    usecase "Verifikasi Email"             as UC_VERIFY
+    usecase "Kirim Ulang\nVerifikasi Email" as UC_RESEND
+    usecase "Reset Password"               as UC_RESETPWD
+    usecase "Mengelola Profil\n& Password" as UC_PROFILE
+    usecase "Menghapus Akun Sendiri"       as UC_DELETESELF
+
+    UC_RESEND  ..> UC_VERIFY   : <<extend>>
+    UC_VERIFY  ..> UC_PROFILE  : <<extend>>
+  }
+
+  note right of UC_VERIFY
+    extend ke Mengelola Profil
+    hanya jika user mengubah
+    alamat email (email_verified_at
+    di-reset ke null)
+  end note
+
+  ' ----------------------------------------------------------
+  ' PACKAGE 2: Dashboard
+  ' ----------------------------------------------------------
+  package "Dashboard" as PKG_DASH {
+
+    usecase "Melihat Dashboard\nPengguna" as UC_DASH_USER
+    usecase "Melihat Dashboard\nAdmin"    as UC_DASH_ADMIN
+  }
+
+  ' ----------------------------------------------------------
+  ' PACKAGE 3: Challenge
+  ' ----------------------------------------------------------
+  package "Challenge" as PKG_CHALLENGE {
+
+    usecase "Melihat Daftar Challenge"           as UC_CHAL_LIST
+    usecase "Filter Tab Challenge"               as UC_CHAL_FILTER
+    usecase "Mengikuti Challenge"                as UC_CHAL_JOIN
+    usecase "Membatalkan Keikutsertaan\nChallenge" as UC_CHAL_UNJOIN
+    usecase "Memperbarui Progress\nChallenge"    as UC_CHAL_PROGRESS
+    usecase "Menyelesaikan Challenge\n& Mendapat Poin" as UC_CHAL_COMPLETE
+    usecase "Mengelola Challenge\n(CRUD)"        as UC_CHAL_MANAGE
+    usecase "Mencari Challenge"                  as UC_CHAL_SEARCH
+
+    UC_CHAL_FILTER   ..> UC_CHAL_LIST     : <<extend>>
+    UC_CHAL_COMPLETE ..> UC_CHAL_PROGRESS : <<extend>>
+    UC_CHAL_SEARCH   ..> UC_CHAL_MANAGE   : <<extend>>
+  }
+
+  note bottom of UC_CHAL_COMPLETE
+    Dipicu otomatis oleh sistem
+    saat current_progress >= goal_value.
+    Poin ditambahkan via DB transaction
+    dengan row-level lock.
+  end note
+
+  ' ----------------------------------------------------------
+  ' PACKAGE 4: Reward & Redeem
+  ' ----------------------------------------------------------
+  package "Reward & Redeem" as PKG_REWARD {
+
+    usecase "Melihat Daftar Reward"   as UC_RWD_LIST
+    usecase "Menukar Reward\n(Redeem)" as UC_RWD_REDEEM
+    usecase "Melihat Riwayat\nRedeem" as UC_RWD_HISTORY
+    usecase "Mengelola Reward\n(CRUD)" as UC_RWD_MANAGE
+  }
+
+  ' ----------------------------------------------------------
+  ' PACKAGE 5: Komunitas & Moderasi
+  ' ----------------------------------------------------------
+  package "Komunitas & Moderasi" as PKG_SOCIAL {
+
+    usecase "Melihat Feed\nPostingan"       as UC_SOC_FEED
+    usecase "Melihat Leaderboard"           as UC_SOC_BOARD
+    usecase "Membuat Postingan\nAktivitas"  as UC_SOC_POST
+    usecase "Menghapus Postingan\nSendiri"  as UC_SOC_DEL_OWN
+    usecase "Mengelola Komentar\nSendiri"   as UC_SOC_CMT_OWN
+    usecase "Memoderasi Postingan"          as UC_SOC_MOD_POST
+    usecase "Mencari Postingan"             as UC_SOC_SEARCH
+    usecase "Memoderasi Komentar"           as UC_SOC_MOD_CMT
+
+    UC_SOC_SEARCH   ..> UC_SOC_MOD_POST : <<extend>>
+    UC_SOC_MOD_CMT  ..> UC_SOC_MOD_POST : <<extend>>
+  }
+
+  ' ----------------------------------------------------------
+  ' PACKAGE 6: Manajemen Pengguna
+  ' ----------------------------------------------------------
+  package "Manajemen Pengguna" as PKG_USERS {
+
+    usecase "Mengelola Data Pengguna\n(Read, Edit, Hapus)" as UC_USR_MANAGE
+    usecase "Filter & Cari Pengguna"                       as UC_USR_FILTER
+    usecase "Reset Password Pengguna"                      as UC_USR_RESETPWD
+
+    UC_USR_FILTER   ..> UC_USR_MANAGE : <<extend>>
+    UC_USR_RESETPWD ..> UC_USR_MANAGE : <<extend>>
+  }
+
+  note right of UC_USR_MANAGE
+    Tidak ada Create user oleh Admin
+    (route create & store di-except
+    sesuai Admin\UserController).
+  end note
+
+}
+
+' ============================================================
+' ACTOR ASSOCIATIONS — USER (kiri ke kanan, user di kiri)
+' ============================================================
+
+' Autentikasi & Profil
+user --> UC_REGISTER
+user --> UC_LOGIN
+user --> UC_LOGOUT
+user --> UC_VERIFY
+user --> UC_RESETPWD
+user --> UC_PROFILE
+user --> UC_DELETESELF
+
+' Dashboard
+user --> UC_DASH_USER
+
+' Challenge
+user --> UC_CHAL_LIST
+user --> UC_CHAL_JOIN
+user --> UC_CHAL_UNJOIN
+user --> UC_CHAL_PROGRESS
+
+' Reward
+user --> UC_RWD_LIST
+user --> UC_RWD_REDEEM
+user --> UC_RWD_HISTORY
+
+' Komunitas
+user --> UC_SOC_FEED
+user --> UC_SOC_BOARD
+user --> UC_SOC_POST
+user --> UC_SOC_DEL_OWN
+user --> UC_SOC_CMT_OWN
+
+' ============================================================
+' ACTOR ASSOCIATIONS — ADMIN (kanan)
+' ============================================================
+
+' Autentikasi & Profil
+UC_LOGIN   <-- admin
+UC_LOGOUT  <-- admin
+UC_VERIFY  <-- admin
+UC_RESETPWD <-- admin
+UC_PROFILE <-- admin
+
+' Dashboard
+UC_DASH_ADMIN <-- admin
+
+' Challenge
+UC_CHAL_MANAGE <-- admin
+
+' Reward
+UC_RWD_MANAGE <-- admin
+
+' Komunitas
+UC_SOC_MOD_POST <-- admin
+UC_SOC_MOD_CMT  <-- admin
+
+' Manajemen Pengguna
+UC_USR_MANAGE <-- admin
+
+' ============================================================
+' ACTOR ASSOCIATIONS — EMAIL SERVER (kanan, secondary)
+' ============================================================
+
+UC_REGISTER <-- smtp
+UC_VERIFY   <-- smtp
+UC_RESETPWD <-- smtp
+
+@enduml

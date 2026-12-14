@@ -1,0 +1,90 @@
+@startuml 13-melihat-dashboard-admin
+' ============================================================
+'  UC-13: Melihat Dashboard Admin
+'  Aktor   : Admin
+'  Route   : GET /admin/dashboard
+'            (middleware: auth, verified, admin)
+'  Boundary: dashboard.blade.php (views/dashboard.blade.php)
+'  Control : Admin\DashboardController::index()
+'  Entity  : User, Challenge, Reward, Redemption
+' ============================================================
+
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam defaultFontName "Arial"
+skinparam defaultFontSize 11
+skinparam sequenceMessageAlign center
+skinparam responseMessageBelowArrow true
+skinparam ParticipantPadding 20
+skinparam BoxPadding 10
+
+skinparam actor {
+  BackgroundColor #FFFFFF
+  BorderColor #000000
+  FontColor #000000
+}
+skinparam boundary {
+  BackgroundColor #FFFFFF
+  BorderColor #000000
+  FontColor #000000
+}
+skinparam control {
+  BackgroundColor #FFFFFF
+  BorderColor #000000
+  FontColor #000000
+}
+skinparam entity {
+  BackgroundColor #FFFFFF
+  BorderColor #000000
+  FontColor #000000
+}
+skinparam sequence {
+  ArrowColor #000000
+  LifeLineBorderColor #000000
+  LifeLineBackgroundColor #FFFFFF
+  GroupBorderColor #000000
+  GroupBackgroundColor #FFFFFF
+  GroupHeaderFontColor #000000
+  DividerBackgroundColor #FFFFFF
+  DividerBorderColor #000000
+}
+
+actor       "Admin"                         as Admin
+boundary    "dashboard.blade.php"           as DashView
+control     "Admin\DashboardController"     as DashCtrl
+entity      "User"                          as UserModel
+entity      "Challenge"                     as ChalModel
+entity      "Reward"                        as RewardModel
+entity      "Redemption"                    as RedemptionModel
+
+Admin       ->  DashCtrl        : GET /admin/dashboard\n(middleware: auth, verified, admin)
+activate DashCtrl
+
+DashCtrl    ->  UserModel       : User::count()
+activate UserModel
+UserModel   --> DashCtrl        : $total_users
+deactivate UserModel
+
+DashCtrl    ->  ChalModel       : Challenge::count()
+activate ChalModel
+ChalModel   --> DashCtrl        : $total_challenges
+deactivate ChalModel
+
+DashCtrl    ->  RewardModel     : Reward::count()
+activate RewardModel
+RewardModel --> DashCtrl        : $total_rewards
+deactivate RewardModel
+
+DashCtrl    ->  RedemptionModel : Redemption::count()
+activate RedemptionModel
+RedemptionModel --> DashCtrl    : $total_redemptions
+deactivate RedemptionModel
+
+DashCtrl    ->  DashView        : view('dashboard', [\nstats => [\n  total_users,\n  total_challenges,\n  total_rewards,\n  total_redemptions\n]\n])
+activate DashView
+DashView    --> Admin           : Tampil:\n- Greeting "Selamat datang, {name}"\n- 4 stat card:\n  Users / Challenges / Rewards / Redemptions\n- 4 tombol navigasi cepat:\n  Kelola Users / Challenges /\n  Rewards / Moderasi Socials
+deactivate DashView
+
+deactivate DashCtrl
+
+@enduml

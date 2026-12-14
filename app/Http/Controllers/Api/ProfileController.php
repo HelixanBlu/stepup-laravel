@@ -11,8 +11,17 @@ use Illuminate\Support\Facades\Hash;
 
 class ProfileController extends Controller
 {
-    public function show(int $id): JsonResponse
+    public function show(Request $request, int $id): JsonResponse
     {
+        $authUser = $request->user();
+
+        if ($authUser->user_id !== $id && $authUser->role !== 'admin') {
+            return response()->json([
+                'success' => false,
+                'message' => 'Anda tidak memiliki akses ke profil user lain',
+            ], 403);
+        }
+
         $user = User::withCount([
             'challengeParticipants as total_challenges_joined',
             'completedChallenges as total_challenges_completed',
@@ -43,8 +52,22 @@ class ProfileController extends Controller
         ]);
     }
 
+    /**
+     * Update profile (name, email, foto_profile).
+     * PUT/PATCH /api/profile/update/{id}  (auth:sanctum)
+     * Also accepts POST with _method=PUT for multipart/form-data uploads.
+     */
     public function update(Request $request, int $id): JsonResponse
     {
+        $authUser = $request->user();
+
+        if ($authUser->user_id !== $id && $authUser->role !== 'admin') {
+            return response()->json([
+                'success' => false,
+                'message' => 'Anda tidak memiliki izin untuk mengubah profil user lain',
+            ], 403);
+        }
+
         $user = User::find($id);
 
         if (! $user) {
@@ -86,8 +109,21 @@ class ProfileController extends Controller
         ]);
     }
 
+    /**
+     * Change password.
+     * PUT/PATCH /api/profile/update_password/{id}  (auth:sanctum)
+     */
     public function updatePassword(Request $request, int $id): JsonResponse
     {
+        $authUser = $request->user();
+
+        if ($authUser->user_id !== $id && $authUser->role !== 'admin') {
+            return response()->json([
+                'success' => false,
+                'message' => 'Anda tidak memiliki izin untuk mengubah password user lain',
+            ], 403);
+        }
+
         $user = User::find($id);
 
         if (! $user) {

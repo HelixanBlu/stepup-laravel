@@ -1,0 +1,136 @@
+@startuml 06-mengikuti-kelola-challenge
+' ============================================================
+'  UC-06: Mengikuti & Kelola Challenge (Join / Unjoin)
+'  Aktor   : Pengguna
+'  Routes  :
+'    GET    /user/challenges         User\ChallengeController::index()
+'    POST   /user/challenges/join    User\ChallengeController::join()
+'    DELETE /user/challenges/unjoin  User\ChallengeController::unjoin()
+'  Boundary: user/challenges/index.blade.php
+'  Control : User\ChallengeController, ChallengeService
+'  Entity  : Challenge, ChallengeParticipant
+' ============================================================
+
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam defaultFontName "Arial"
+skinparam defaultFontSize 11
+skinparam sequenceMessageAlign center
+skinparam responseMessageBelowArrow true
+skinparam ParticipantPadding 20
+skinparam BoxPadding 10
+
+skinparam actor {
+  BackgroundColor #FFFFFF
+  BorderColor #000000
+  FontColor #000000
+}
+skinparam boundary {
+  BackgroundColor #FFFFFF
+  BorderColor #000000
+  FontColor #000000
+}
+skinparam control {
+  BackgroundColor #FFFFFF
+  BorderColor #000000
+  FontColor #000000
+}
+skinparam entity {
+  BackgroundColor #FFFFFF
+  BorderColor #000000
+  FontColor #000000
+}
+skinparam sequence {
+  ArrowColor #000000
+  LifeLineBorderColor #000000
+  LifeLineBackgroundColor #FFFFFF
+  GroupBorderColor #000000
+  GroupBackgroundColor #FFFFFF
+  GroupHeaderFontColor #000000
+  DividerBackgroundColor #FFFFFF
+  DividerBorderColor #000000
+}
+
+actor       "Pengguna"                          as Pengguna
+boundary    "user/challenges/index.blade.php"   as ChalView
+control     "User\ChallengeController"          as ChalCtrl
+control     "ChallengeService"                  as ChalSvc
+entity      "Challenge"                         as ChalModel
+entity      "ChallengeParticipant"              as CPModel
+
+== Menampilkan Daftar Challenge ==
+
+Pengguna    ->  ChalCtrl        : GET /user/challenges
+activate ChalCtrl
+
+ChalCtrl    ->  ChalModel       : Challenge::where(status != 'draft')\n->withCount('participants')\n->with(['participants' where user_id])\n->orderByDesc('created_at')->get()
+activate ChalModel
+ChalModel   --> ChalCtrl        : collection Challenge\n(map: is_joined, current_progress,\ncompletion_status, progress_percent)
+deactivate ChalModel
+
+ChalCtrl    ->  ChalView        : view('user.challenges.index',\n[challenges])
+activate ChalView
+ChalView    --> Pengguna        : Grid challenge + filter tab\n(Semua / Joined / Aktif / Selesai)\nTombol: Join / Update Progress / Unjoin
+deactivate ChalView
+deactivate ChalCtrl
+
+== ALUR A: Join Challenge ==
+
+Pengguna    ->  ChalCtrl        : POST /user/challenges/join\n{challenge_id}\n(fetch JS dari tombol "Join")
+activate ChalCtrl
+ChalCtrl    ->  ChalCtrl        : validate(challenge_id exists)
+
+ChalCtrl    ->  ChalSvc         : join(challenge_id, auth()->id())
+activate ChalSvc
+
+ChalSvc     ->  CPModel         : ChallengeParticipant::where(\nchallenge_id, user_id)->exists()
+activate CPModel
+CPModel     --> ChalSvc         : true | false
+deactivate CPModel
+
+alt Sudah Bergabung (exists = true)
+    ChalSvc --> ChalCtrl        : [error: 'already_joined']
+    ChalCtrl --> Pengguna       : JSON 409\n{success:false, message:...}
+else Belum Bergabung
+    ChalSvc ->  CPModel         : ChallengeParticipant::create([\nchallenge_id, user_id,\ncurrent_progress=0,\ncompletion_status='in_progress'\n])
+    activate CPModel
+    CPModel --> ChalSvc         : $participant
+    deactivate CPModel
+    ChalSvc --> ChalCtrl        : [participant, error:null]
+    ChalCtrl --> Pengguna       : JSON 200\n{success:true, message:'Berhasil bergabung!'}\n→ JS reload halaman
+end
+deactivate ChalSvc
+deactivate ChalCtrl
+
+== ALUR B: Unjoin Challenge ==
+
+Pengguna    ->  ChalCtrl        : DELETE /user/challenges/unjoin\n{challenge_id}\n(fetch JS + confirm dialog)
+activate ChalCtrl
+ChalCtrl    ->  ChalCtrl        : validate(challenge_id exists)
+
+ChalCtrl    ->  ChalSvc         : unjoin(challenge_id, auth()->id())
+activate ChalSvc
+
+ChalSvc     ->  CPModel         : where(challenge_id, user_id)->first()
+activate CPModel
+CPModel     --> ChalSvc         : $participant | null
+deactivate CPModel
+
+alt Belum Bergabung
+    ChalSvc --> ChalCtrl        : [error: 'not_joined']
+    ChalCtrl --> Pengguna       : JSON 404 {success:false}
+else Status = completed
+    ChalSvc --> ChalCtrl        : [error: 'cannot_unjoin_completed']
+    ChalCtrl --> Pengguna       : JSON 422 {success:false}
+else Status = in_progress
+    ChalSvc ->  CPModel         : $participant->delete()
+    activate CPModel
+    CPModel --> ChalSvc         : deleted
+    deactivate CPModel
+    ChalSvc --> ChalCtrl        : [error:null]
+    ChalCtrl --> Pengguna       : JSON 200 {success:true}\n→ JS reload halaman
+end
+deactivate ChalSvc
+deactivate ChalCtrl
+
+@enduml

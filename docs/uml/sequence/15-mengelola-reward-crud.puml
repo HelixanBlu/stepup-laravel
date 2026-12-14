@@ -1,0 +1,164 @@
+@startuml 15-mengelola-reward-crud
+' ============================================================
+'  UC-15: Mengelola Reward - CRUD (Admin)
+'  Aktor   : Admin
+'  Routes  :
+'    GET    /admin/rewards           index()
+'    GET    /admin/rewards/create    create()
+'    POST   /admin/rewards           store()
+'    GET    /admin/rewards/{id}/edit edit()
+'    PUT    /admin/rewards/{id}      update()
+'    DELETE /admin/rewards/{id}      destroy()
+'  Semua: middleware(auth, verified, admin)
+'  Boundary: admin/rewards/index.blade.php
+'            admin/rewards/create.blade.php
+'            admin/rewards/edit.blade.php
+'            admin/rewards/form.blade.php
+'  Control : Admin\RewardController, MediaStorageService
+'  Entity  : Reward
+' ============================================================
+
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam defaultFontName "Arial"
+skinparam defaultFontSize 11
+skinparam sequenceMessageAlign center
+skinparam responseMessageBelowArrow true
+skinparam ParticipantPadding 20
+skinparam BoxPadding 10
+
+skinparam actor {
+  BackgroundColor #FFFFFF
+  BorderColor #000000
+  FontColor #000000
+}
+skinparam boundary {
+  BackgroundColor #FFFFFF
+  BorderColor #000000
+  FontColor #000000
+}
+skinparam control {
+  BackgroundColor #FFFFFF
+  BorderColor #000000
+  FontColor #000000
+}
+skinparam entity {
+  BackgroundColor #FFFFFF
+  BorderColor #000000
+  FontColor #000000
+}
+skinparam sequence {
+  ArrowColor #000000
+  LifeLineBorderColor #000000
+  LifeLineBackgroundColor #FFFFFF
+  GroupBorderColor #000000
+  GroupBackgroundColor #FFFFFF
+  GroupHeaderFontColor #000000
+  DividerBackgroundColor #FFFFFF
+  DividerBorderColor #000000
+}
+
+actor       "Admin"                                 as Admin
+boundary    "admin/rewards/index.blade.php"         as IndexView
+boundary    "admin/rewards/create|edit.blade.php"   as FormView
+control     "Admin\RewardController"                as RewardCtrl
+control     "MediaStorageService"                   as MediaSvc
+entity      "Reward"                                as RewardModel
+
+== READ: Daftar Reward ==
+
+Admin       ->  RewardCtrl      : GET /admin/rewards
+activate RewardCtrl
+RewardCtrl  ->  RewardModel     : Reward::orderBy('reward_id','desc')->get()
+activate RewardModel
+RewardModel --> RewardCtrl      : $rewards
+deactivate RewardModel
+RewardCtrl  ->  IndexView       : view('admin.rewards.index', [rewards])
+activate IndexView
+IndexView   --> Admin           : Tabel/grid reward:\nname, poin, stok, gambar\n+ tombol Tambah/Edit/Hapus
+deactivate IndexView
+deactivate RewardCtrl
+
+== CREATE: Tambah Reward ==
+
+Admin       ->  RewardCtrl      : GET /admin/rewards/create
+activate RewardCtrl
+RewardCtrl  ->  FormView        : view('admin.rewards.create')
+FormView    --> Admin           : Form:\nname_reward, description,\npoin, stok, gambar
+deactivate RewardCtrl
+
+Admin       ->  RewardCtrl      : POST /admin/rewards\n{name_reward, description,\npoin, stok?, gambar?}
+activate RewardCtrl
+RewardCtrl  ->  RewardCtrl      : validate()\n[name_reward required max:255,\ndescription required,\npoin int min:0, stok int,\ngambar image max:2048]
+
+alt Ada file gambar
+    RewardCtrl -> MediaSvc      : storeRewardImage($file)
+    activate MediaSvc
+    MediaSvc -> MediaSvc        : simpan ke public/uploads/\nreturn filename unik
+    MediaSvc --> RewardCtrl     : $filename
+    deactivate MediaSvc
+end
+
+RewardCtrl  ->  RewardModel     : Reward::create([\nname_reward, description,\npoin, stok, gambar\n])
+activate RewardModel
+RewardModel --> RewardCtrl      : $reward (tersimpan)
+deactivate RewardModel
+RewardCtrl  --> Admin           : Redirect /admin/rewards\n+ flash 'Reward berhasil ditambahkan.'
+deactivate RewardCtrl
+
+== UPDATE: Edit Reward ==
+
+Admin       ->  RewardCtrl      : GET /admin/rewards/{id}/edit
+activate RewardCtrl
+RewardCtrl  ->  RewardModel     : Reward::findOrFail($id)
+activate RewardModel
+RewardModel --> RewardCtrl      : $reward
+deactivate RewardModel
+RewardCtrl  ->  FormView        : view('admin.rewards.edit', [reward])
+FormView    --> Admin           : Form pre-filled
+deactivate RewardCtrl
+
+Admin       ->  RewardCtrl      : PUT /admin/rewards/{id}\n{field yang diubah}
+activate RewardCtrl
+RewardCtrl  ->  RewardModel     : Reward::findOrFail($id)
+activate RewardModel
+RewardModel --> RewardCtrl      : $reward
+deactivate RewardModel
+RewardCtrl  ->  RewardCtrl      : validate() (aturan sama)
+
+alt Ada file gambar baru
+    RewardCtrl -> MediaSvc      : storeRewardImage($newFile, $oldFilename)
+    activate MediaSvc
+    MediaSvc -> MediaSvc        : deleteRewardImage($oldFilename)\nsimpan file baru
+    MediaSvc --> RewardCtrl     : $newFilename
+    deactivate MediaSvc
+    RewardCtrl -> RewardModel   : $reward->gambar = $newFilename
+end
+
+RewardCtrl  ->  RewardModel     : $reward->name_reward = ...\n$reward->description = ...\n$reward->poin = ...\n$reward->stok = ...\n$reward->save()
+activate RewardModel
+RewardModel --> RewardCtrl      : tersimpan
+deactivate RewardModel
+RewardCtrl  --> Admin           : Redirect /admin/rewards\n+ flash 'Reward berhasil diperbarui.'
+deactivate RewardCtrl
+
+== DELETE: Hapus Reward ==
+
+Admin       ->  RewardCtrl      : DELETE /admin/rewards/{id}\n(form submit)
+activate RewardCtrl
+RewardCtrl  ->  RewardModel     : Reward::findOrFail($id)
+activate RewardModel
+RewardModel --> RewardCtrl      : $reward
+deactivate RewardModel
+RewardCtrl  ->  MediaSvc        : deleteRewardImage($reward->gambar)
+activate MediaSvc
+MediaSvc    --> RewardCtrl      : file dihapus (jika ada)
+deactivate MediaSvc
+RewardCtrl  ->  RewardModel     : $reward->delete()
+activate RewardModel
+RewardModel --> RewardCtrl      : deleted
+deactivate RewardModel
+RewardCtrl  --> Admin           : Redirect /admin/rewards\n+ flash 'Reward berhasil dihapus.'
+deactivate RewardCtrl
+
+@enduml

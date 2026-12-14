@@ -1,0 +1,726 @@
+{
+  "info": {
+    "_postman_id": "stepup-assessment3-2026",
+    "name": "StepUp — Assessment 3",
+    "description": "Koleksi endpoint REST API StepUp untuk Assessment 3.\n\n**Setup:** Import koleksi ini, lalu set variabel Collection:\n- `base_url` = `http://localhost:8000`\n- `token` = (otomatis terisi setelah login)\n\nUrutan demo:\n1. Register atau Login → token tersimpan otomatis\n2. Jalankan endpoint sesuai modul anggota masing-masing",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "base_url", "value": "http://localhost:8000", "type": "string" },
+    { "key": "token",    "value": "",                      "type": "string" }
+  ],
+  "item": [
+
+    {
+      "name": "00 - Auth (Register · Login · Me · Logout)",
+      "item": [
+        {
+          "name": "Register",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": { "raw": "{{base_url}}/api/register", "host": ["{{base_url}}"], "path": ["api","register"] },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Budi Santoso\",\n  \"email\": \"budi@stepup.test\",\n  \"password\": \"password123\",\n  \"password_confirmation\": \"password123\"\n}",
+              "options": { "raw": { "language": "json" } }
+            }
+          },
+          "event": [{
+            "listen": "test",
+            "script": { "exec": [
+              "pm.test('Status 201', () => pm.response.to.have.status(201));",
+              "const json = pm.response.json();",
+              "if (json.data && json.data.token) {",
+              "  pm.collectionVariables.set('token', json.data.token);",
+              "  console.log('Token saved from Register:', json.data.token);",
+              "}"
+            ], "type": "text/javascript" }
+          }]
+        },
+        {
+          "name": "Login ✅ (saves token automatically)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": { "raw": "{{base_url}}/api/login", "host": ["{{base_url}}"], "path": ["api","login"] },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"budi@stepup.test\",\n  \"password\": \"password123\"\n}",
+              "options": { "raw": { "language": "json" } }
+            }
+          },
+          "event": [{
+            "listen": "test",
+            "script": { "exec": [
+              "pm.test('Status 200', () => pm.response.to.have.status(200));",
+              "pm.test('success = true', () => pm.expect(pm.response.json().success).to.be.true);",
+              "const json = pm.response.json();",
+              "if (json.data && json.data.token) {",
+              "  pm.collectionVariables.set('token', json.data.token);",
+              "  console.log('Token saved:', json.data.token);",
+              "}"
+            ], "type": "text/javascript" }
+          }]
+        },
+        {
+          "name": "Login ❌ Wrong Password (401)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": { "raw": "{{base_url}}/api/login", "host": ["{{base_url}}"], "path": ["api","login"] },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"budi@stepup.test\",\n  \"password\": \"wrongpassword\"\n}",
+              "options": { "raw": { "language": "json" } }
+            }
+          },
+          "event": [{
+            "listen": "test",
+            "script": { "exec": [
+              "pm.test('Status 401', () => pm.response.to.have.status(401));",
+              "pm.test('success = false', () => pm.expect(pm.response.json().success).to.be.false);"
+            ], "type": "text/javascript" }
+          }]
+        },
+        {
+          "name": "GET /me (profil user aktif)",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Accept",        "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": { "raw": "{{base_url}}/api/me", "host": ["{{base_url}}"], "path": ["api","me"] }
+          },
+          "event": [{
+            "listen": "test",
+            "script": { "exec": [
+              "pm.test('Status 200', () => pm.response.to.have.status(200));",
+              "pm.test('Has user data', () => pm.expect(pm.response.json().data).to.have.property('email'));"
+            ], "type": "text/javascript" }
+          }]
+        },
+        {
+          "name": "GET /me ❌ Tanpa Token (401)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": { "raw": "{{base_url}}/api/me", "host": ["{{base_url}}"], "path": ["api","me"] }
+          },
+          "event": [{
+            "listen": "test",
+            "script": { "exec": [
+              "pm.test('Status 401', () => pm.response.to.have.status(401));",
+              "pm.test('success = false', () => pm.expect(pm.response.json().success).to.be.false);"
+            ], "type": "text/javascript" }
+          }]
+        },
+        {
+          "name": "Logout",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept",        "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": { "raw": "{{base_url}}/api/logout", "host": ["{{base_url}}"], "path": ["api","logout"] }
+          },
+          "event": [{
+            "listen": "test",
+            "script": { "exec": [
+              "pm.test('Status 200', () => pm.response.to.have.status(200));",
+              "pm.collectionVariables.set('token', '');"
+            ], "type": "text/javascript" }
+          }]
+        }
+      ]
+    },
+
+    {
+      "name": "01 - Anggota 1 (Challenges & Progress)",
+      "item": [
+        {
+          "name": "GET List Challenges (Public)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": { "raw": "{{base_url}}/api/challenges", "host": ["{{base_url}}"], "path": ["api","challenges"] }
+          },
+          "event": [{
+            "listen": "test",
+            "script": { "exec": [
+              "pm.test('Status 200', () => pm.response.to.have.status(200));",
+              "pm.test('success = true', () => pm.expect(pm.response.json().success).to.be.true);",
+              "pm.test('Has total', () => pm.expect(pm.response.json()).to.have.property('total'));"
+            ], "type": "text/javascript" }
+          }]
+        },
+        {
+          "name": "GET Challenge Detail (Public)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": { "raw": "{{base_url}}/api/challenges/1", "host": ["{{base_url}}"], "path": ["api","challenges","1"] }
+          },
+          "event": [{
+            "listen": "test",
+            "script": { "exec": [
+              "pm.test('200 or 404', () => pm.expect([200,404]).to.include(pm.response.code));",
+              "pm.test('success field present', () => pm.expect(pm.response.json()).to.have.property('success'));"
+            ], "type": "text/javascript" }
+          }]
+        },
+        {
+          "name": "GET Challenge Detail ❌ Tidak Ada (404)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": { "raw": "{{base_url}}/api/challenges/99999", "host": ["{{base_url}}"], "path": ["api","challenges","99999"] }
+          },
+          "event": [{
+            "listen": "test",
+            "script": { "exec": [
+              "pm.test('Status 404', () => pm.response.to.have.status(404));",
+              "pm.test('success = false', () => pm.expect(pm.response.json().success).to.be.false);"
+            ], "type": "text/javascript" }
+          }]
+        },
+        {
+          "name": "POST Join Challenge ✅",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept",        "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": { "raw": "{{base_url}}/api/challenges/1/join", "host": ["{{base_url}}"], "path": ["api","challenges","1","join"] },
+            "body": { "mode": "raw", "raw": "{}", "options": { "raw": { "language": "json" } } }
+          },
+          "event": [{
+            "listen": "test",
+            "script": { "exec": [
+              "const code = pm.response.code;",
+              "pm.test('201 or 409', () => pm.expect([201,409]).to.include(code));",
+              "pm.test('success field present', () => pm.expect(pm.response.json()).to.have.property('success'));"
+            ], "type": "text/javascript" }
+          }]
+        },
+        {
+          "name": "POST Join Challenge ❌ Duplikat (409)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept",        "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": { "raw": "{{base_url}}/api/challenges/1/join", "host": ["{{base_url}}"], "path": ["api","challenges","1","join"] },
+            "body": { "mode": "raw", "raw": "{}", "options": { "raw": { "language": "json" } } }
+          },
+          "event": [{
+            "listen": "test",
+            "script": { "exec": [
+              "pm.test('Status 409 (if already joined)', () => {",
+              "  pm.expect([201,409]).to.include(pm.response.code);",
+              "});"
+            ], "type": "text/javascript" }
+          }]
+        },
+        {
+          "name": "POST Log Progress ✅",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept",        "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" },
+              { "key": "Content-Type",  "value": "application/json" }
+            ],
+            "url": { "raw": "{{base_url}}/api/challenges/1/log_progress", "host": ["{{base_url}}"], "path": ["api","challenges","1","log_progress"] },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"progress\": 500\n}",
+              "options": { "raw": { "language": "json" } }
+            }
+          },
+          "event": [{
+            "listen": "test",
+            "script": { "exec": [
+              "pm.test('200 or 404', () => pm.expect([200,404]).to.include(pm.response.code));",
+              "pm.test('success field present', () => pm.expect(pm.response.json()).to.have.property('success'));"
+            ], "type": "text/javascript" }
+          }]
+        },
+        {
+          "name": "POST Log Progress ❌ Tanpa Token (401)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "url": { "raw": "{{base_url}}/api/challenges/1/log_progress", "host": ["{{base_url}}"], "path": ["api","challenges","1","log_progress"] },
+            "body": { "mode": "raw", "raw": "{ \"progress\": 500 }", "options": { "raw": { "language": "json" } } }
+          },
+          "event": [{
+            "listen": "test",
+            "script": { "exec": [
+              "pm.test('Status 401', () => pm.response.to.have.status(401));",
+              "pm.test('success = false', () => pm.expect(pm.response.json().success).to.be.false);"
+            ], "type": "text/javascript" }
+          }]
+        }
+      ]
+    },
+
+    {
+      "name": "02 - Anggota 2 (Rewards & Redemptions)",
+      "item": [
+        {
+          "name": "GET List Rewards (Public)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": { "raw": "{{base_url}}/api/rewards", "host": ["{{base_url}}"], "path": ["api","rewards"] }
+          },
+          "event": [{
+            "listen": "test",
+            "script": { "exec": [
+              "pm.test('Status 200', () => pm.response.to.have.status(200));",
+              "pm.test('success = true', () => pm.expect(pm.response.json().success).to.be.true);"
+            ], "type": "text/javascript" }
+          }]
+        },
+        {
+          "name": "GET Reward Detail (Public)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": { "raw": "{{base_url}}/api/rewards/1", "host": ["{{base_url}}"], "path": ["api","rewards","1"] }
+          },
+          "event": [{
+            "listen": "test",
+            "script": { "exec": [
+              "pm.test('200 or 404', () => pm.expect([200,404]).to.include(pm.response.code));"
+            ], "type": "text/javascript" }
+          }]
+        },
+        {
+          "name": "GET Reward Detail ❌ Tidak Ada (404)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": { "raw": "{{base_url}}/api/rewards/99999", "host": ["{{base_url}}"], "path": ["api","rewards","99999"] }
+          },
+          "event": [{
+            "listen": "test",
+            "script": { "exec": [
+              "pm.test('Status 404', () => pm.response.to.have.status(404));",
+              "pm.test('success = false', () => pm.expect(pm.response.json().success).to.be.false);"
+            ], "type": "text/javascript" }
+          }]
+        },
+        {
+          "name": "POST Redeem Reward ✅",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept",        "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" },
+              { "key": "Content-Type",  "value": "application/json" }
+            ],
+            "url": { "raw": "{{base_url}}/api/rewards/redeem", "host": ["{{base_url}}"], "path": ["api","rewards","redeem"] },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reward_id\": 1\n}",
+              "options": { "raw": { "language": "json" } }
+            }
+          },
+          "event": [{
+            "listen": "test",
+            "script": { "exec": [
+              "const code = pm.response.code;",
+              "pm.test('201, 422 or 404', () => pm.expect([201,422,404]).to.include(code));",
+              "pm.test('success field present', () => pm.expect(pm.response.json()).to.have.property('success'));"
+            ], "type": "text/javascript" }
+          }]
+        },
+        {
+          "name": "POST Redeem ❌ Poin Tidak Cukup (422)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept",        "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" },
+              { "key": "Content-Type",  "value": "application/json" }
+            ],
+            "url": { "raw": "{{base_url}}/api/rewards/redeem", "host": ["{{base_url}}"], "path": ["api","rewards","redeem"] },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reward_id\": 1\n}",
+              "options": { "raw": { "language": "json" } }
+            }
+          },
+          "_description": "Jalankan setelah poin user dikuraskan atau gunakan reward dengan poin besar"
+        },
+        {
+          "name": "POST Redeem ❌ Tanpa Token (401)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept",       "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "url": { "raw": "{{base_url}}/api/rewards/redeem", "host": ["{{base_url}}"], "path": ["api","rewards","redeem"] },
+            "body": { "mode": "raw", "raw": "{ \"reward_id\": 1 }", "options": { "raw": { "language": "json" } } }
+          },
+          "event": [{
+            "listen": "test",
+            "script": { "exec": [
+              "pm.test('Status 401', () => pm.response.to.have.status(401));",
+              "pm.test('success = false', () => pm.expect(pm.response.json().success).to.be.false);"
+            ], "type": "text/javascript" }
+          }]
+        },
+        {
+          "name": "GET Redemption History (own user)",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Accept",        "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": { "raw": "{{base_url}}/api/users/1/redemptions", "host": ["{{base_url}}"], "path": ["api","users","1","redemptions"] },
+            "_description": "Ganti angka '1' dengan user_id milik sendiri"
+          },
+          "event": [{
+            "listen": "test",
+            "script": { "exec": [
+              "pm.test('200 or 403 or 404', () => pm.expect([200,403,404]).to.include(pm.response.code));"
+            ], "type": "text/javascript" }
+          }]
+        },
+        {
+          "name": "GET Redemption History ❌ Milik User Lain (403)",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Accept",        "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": { "raw": "{{base_url}}/api/users/99/redemptions", "host": ["{{base_url}}"], "path": ["api","users","99","redemptions"] },
+            "_description": "Ganti '99' dengan ID user lain"
+          },
+          "event": [{
+            "listen": "test",
+            "script": { "exec": [
+              "pm.test('403 or 404', () => pm.expect([403,404]).to.include(pm.response.code));",
+              "pm.test('success = false', () => pm.expect(pm.response.json().success).to.be.false);"
+            ], "type": "text/javascript" }
+          }]
+        }
+      ]
+    },
+
+    {
+      "name": "03 - Anggota 3 (Community & Profile)",
+      "item": [
+        {
+          "name": "GET Community Feed (Public)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": { "raw": "{{base_url}}/api/community", "host": ["{{base_url}}"], "path": ["api","community"] }
+          },
+          "event": [{
+            "listen": "test",
+            "script": { "exec": [
+              "pm.test('Status 200', () => pm.response.to.have.status(200));",
+              "pm.test('success = true', () => pm.expect(pm.response.json().success).to.be.true);"
+            ], "type": "text/javascript" }
+          }]
+        },
+        {
+          "name": "GET Community Comments (Public)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": { "raw": "{{base_url}}/api/community/1/comments", "host": ["{{base_url}}"], "path": ["api","community","1","comments"] }
+          },
+          "event": [{
+            "listen": "test",
+            "script": { "exec": [
+              "pm.test('200 or 200 empty', () => pm.response.to.have.status(200));"
+            ], "type": "text/javascript" }
+          }]
+        },
+        {
+          "name": "POST Comment on Post ✅",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept",        "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" },
+              { "key": "Content-Type",  "value": "application/json" }
+            ],
+            "url": { "raw": "{{base_url}}/api/community/1/comments", "host": ["{{base_url}}"], "path": ["api","community","1","comments"] },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"komentar\": \"Keren banget progressnya!\"\n}",
+              "options": { "raw": { "language": "json" } }
+            }
+          },
+          "event": [{
+            "listen": "test",
+            "script": { "exec": [
+              "pm.test('Status 201', () => pm.response.to.have.status(201));",
+              "pm.test('success = true', () => pm.expect(pm.response.json().success).to.be.true);",
+              "const d = pm.response.json().data;",
+              "if (d) pm.collectionVariables.set('last_comment_id', d.comment_id);"
+            ], "type": "text/javascript" }
+          }]
+        },
+        {
+          "name": "POST Comment ❌ Tanpa komentar (422)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept",        "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" },
+              { "key": "Content-Type",  "value": "application/json" }
+            ],
+            "url": { "raw": "{{base_url}}/api/community/1/comments", "host": ["{{base_url}}"], "path": ["api","community","1","comments"] },
+            "body": { "mode": "raw", "raw": "{}", "options": { "raw": { "language": "json" } } }
+          },
+          "event": [{
+            "listen": "test",
+            "script": { "exec": [
+              "pm.test('Status 422', () => pm.response.to.have.status(422));",
+              "pm.test('errors present', () => pm.expect(pm.response.json()).to.have.property('errors'));"
+            ], "type": "text/javascript" }
+          }]
+        },
+        {
+          "name": "GET Profile (own user) ✅",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Accept",        "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": { "raw": "{{base_url}}/api/profile/get/1", "host": ["{{base_url}}"], "path": ["api","profile","get","1"] },
+            "_description": "Ganti '1' dengan user_id milik sendiri"
+          },
+          "event": [{
+            "listen": "test",
+            "script": { "exec": [
+              "pm.test('200 or 403', () => pm.expect([200,403]).to.include(pm.response.code));"
+            ], "type": "text/javascript" }
+          }]
+        },
+        {
+          "name": "GET Profile ❌ Milik User Lain (403)",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Accept",        "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": { "raw": "{{base_url}}/api/profile/get/99", "host": ["{{base_url}}"], "path": ["api","profile","get","99"] }
+          },
+          "event": [{
+            "listen": "test",
+            "script": { "exec": [
+              "pm.test('403 or 404', () => pm.expect([403,404]).to.include(pm.response.code));",
+              "pm.test('success = false', () => pm.expect(pm.response.json().success).to.be.false);"
+            ], "type": "text/javascript" }
+          }]
+        },
+        {
+          "name": "PUT Update Password ✅",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Accept",        "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" },
+              { "key": "Content-Type",  "value": "application/json" }
+            ],
+            "url": { "raw": "{{base_url}}/api/profile/update_password/1", "host": ["{{base_url}}"], "path": ["api","profile","update_password","1"] },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"current_password\": \"password123\",\n  \"password\": \"newpassword456\",\n  \"password_confirmation\": \"newpassword456\"\n}",
+              "options": { "raw": { "language": "json" } }
+            }
+          },
+          "event": [{
+            "listen": "test",
+            "script": { "exec": [
+              "pm.test('200 or 422 or 403', () => pm.expect([200,422,403]).to.include(pm.response.code));"
+            ], "type": "text/javascript" }
+          }]
+        },
+        {
+          "name": "PUT Update Password ❌ Password Lama Salah (422)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Accept",        "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" },
+              { "key": "Content-Type",  "value": "application/json" }
+            ],
+            "url": { "raw": "{{base_url}}/api/profile/update_password/1", "host": ["{{base_url}}"], "path": ["api","profile","update_password","1"] },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"current_password\": \"salahsekali\",\n  \"password\": \"newpassword456\",\n  \"password_confirmation\": \"newpassword456\"\n}",
+              "options": { "raw": { "language": "json" } }
+            }
+          },
+          "event": [{
+            "listen": "test",
+            "script": { "exec": [
+              "pm.test('422 or 403', () => pm.expect([422,403]).to.include(pm.response.code));",
+              "pm.test('success = false', () => pm.expect(pm.response.json().success).to.be.false);"
+            ], "type": "text/javascript" }
+          }]
+        }
+      ]
+    },
+
+    {
+      "name": "04 - Admin Endpoints (Optional Demo)",
+      "item": [
+        {
+          "name": "⚠️ Login as Admin dulu",
+          "_description": "Gunakan akun admin untuk mendapatkan token admin, lalu update {{token}}",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": { "raw": "{{base_url}}/api/login", "host": ["{{base_url}}"], "path": ["api","login"] },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"admin@stepup.test\",\n  \"password\": \"password\"\n}",
+              "options": { "raw": { "language": "json" } }
+            }
+          },
+          "event": [{
+            "listen": "test",
+            "script": { "exec": [
+              "const json = pm.response.json();",
+              "if (json.data && json.data.token) pm.collectionVariables.set('token', json.data.token);"
+            ], "type": "text/javascript" }
+          }]
+        },
+        {
+          "name": "POST Create Reward (Admin) ✅",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept",        "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" },
+              { "key": "Content-Type",  "value": "application/json" }
+            ],
+            "url": { "raw": "{{base_url}}/api/rewards", "host": ["{{base_url}}"], "path": ["api","rewards"] },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name_reward\": \"Voucher Kopi 50rb\",\n  \"description\": \"Voucher kopi gratis\",\n  \"poin\": 200,\n  \"stok\": 10\n}",
+              "options": { "raw": { "language": "json" } }
+            }
+          },
+          "event": [{
+            "listen": "test",
+            "script": { "exec": [
+              "pm.test('Status 201', () => pm.response.to.have.status(201));",
+              "pm.test('success = true', () => pm.expect(pm.response.json().success).to.be.true);"
+            ], "type": "text/javascript" }
+          }]
+        },
+        {
+          "name": "POST Create Reward ❌ User Biasa (403)",
+          "_description": "Login sebagai user biasa dulu, lalu jalankan ini",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept",        "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" },
+              { "key": "Content-Type",  "value": "application/json" }
+            ],
+            "url": { "raw": "{{base_url}}/api/rewards", "host": ["{{base_url}}"], "path": ["api","rewards"] },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name_reward\": \"Reward Illegal\",\n  \"description\": \"Hacker test\",\n  \"poin\": 1,\n  \"stok\": 999\n}",
+              "options": { "raw": { "language": "json" } }
+            }
+          },
+          "event": [{
+            "listen": "test",
+            "script": { "exec": [
+              "pm.test('Status 403', () => pm.response.to.have.status(403));",
+              "pm.test('success = false', () => pm.expect(pm.response.json().success).to.be.false);"
+            ], "type": "text/javascript" }
+          }]
+        },
+        {
+          "name": "POST Create Challenge (Admin) ✅",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept",        "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" },
+              { "key": "Content-Type",  "value": "application/json" }
+            ],
+            "url": { "raw": "{{base_url}}/api/challenges", "host": ["{{base_url}}"], "path": ["api","challenges"] },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"10K Steps Challenge\",\n  \"description\": \"Jalan 10.000 langkah per hari\",\n  \"challenge_type\": \"daily\",\n  \"goal_type\": \"steps\",\n  \"goal_value\": 10000,\n  \"reward_points\": 150,\n  \"start_date\": \"2026-12-01\",\n  \"end_date\": \"2026-12-31\",\n  \"status\": \"active\"\n}",
+              "options": { "raw": { "language": "json" } }
+            }
+          },
+          "event": [{
+            "listen": "test",
+            "script": { "exec": [
+              "pm.test('Status 201', () => pm.response.to.have.status(201));",
+              "pm.test('success = true', () => pm.expect(pm.response.json().success).to.be.true);"
+            ], "type": "text/javascript" }
+          }]
+        },
+        {
+          "name": "GET All Users (Admin) ✅",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Accept",        "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": { "raw": "{{base_url}}/api/users", "host": ["{{base_url}}"], "path": ["api","users"] }
+          },
+          "event": [{
+            "listen": "test",
+            "script": { "exec": [
+              "pm.test('200 or 403', () => pm.expect([200,403]).to.include(pm.response.code));"
+            ], "type": "text/javascript" }
+          }]
+        },
+        {
+          "name": "DELETE User (Admin) ❌ Hapus Diri Sendiri (422)",
+          "_description": "Pastikan {id} = ID admin yang sedang login",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              { "key": "Accept",        "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": { "raw": "{{base_url}}/api/users/1", "host": ["{{base_url}}"], "path": ["api","users","1"] },
+            "_description": "Ganti '1' dengan user_id admin yang sedang login"
+          },
+          "event": [{
+            "listen": "test",
+            "script": { "exec": [
+              "pm.test('422 (self-delete blocked)', () => pm.response.to.have.status(422));",
+              "pm.test('success = false', () => pm.expect(pm.response.json().success).to.be.false);"
+            ], "type": "text/javascript" }
+          }]
+        }
+      ]
+    }
+
+  ]
+}

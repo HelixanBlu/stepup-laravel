@@ -96,6 +96,15 @@ class UserController extends Controller
     public function destroy(Request $request, int|string|null $id = null): JsonResponse
     {
         $id = $id ?? $request->input('id');
+
+        // Prevent an admin from deleting their own account via the API.
+        if ($request->user() && $request->user()->user_id === (int) $id) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Anda tidak dapat menghapus akun Anda sendiri',
+            ], 422);
+        }
+
         $user = User::find($id);
 
         if (! $user) {

@@ -1,0 +1,174 @@
+@startuml 10-menukar-reward-riwayat-redeem
+' ============================================================
+'  UC-10: Menukar Reward & Riwayat Redeem
+'  Aktor   : Pengguna
+'  Routes  :
+'    GET  /user/rewards          User\RewardController::index()
+'    POST /user/rewards/redeem   User\RewardController::redeem()
+'    GET  /user/rewards/history  User\RewardController::history()
+'  Boundary: user/rewards/index.blade.php
+'            (modal konfirmasi + modal history)
+'  Control : User\RewardController, RedemptionService
+'  Entity  : Reward, User, Redemption
+' ============================================================
+
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam defaultFontName "Arial"
+skinparam defaultFontSize 11
+skinparam sequenceMessageAlign center
+skinparam responseMessageBelowArrow true
+skinparam ParticipantPadding 20
+skinparam BoxPadding 10
+
+skinparam actor {
+  BackgroundColor #FFFFFF
+  BorderColor #000000
+  FontColor #000000
+}
+skinparam boundary {
+  BackgroundColor #FFFFFF
+  BorderColor #000000
+  FontColor #000000
+}
+skinparam control {
+  BackgroundColor #FFFFFF
+  BorderColor #000000
+  FontColor #000000
+}
+skinparam entity {
+  BackgroundColor #FFFFFF
+  BorderColor #000000
+  FontColor #000000
+}
+skinparam sequence {
+  ArrowColor #000000
+  LifeLineBorderColor #000000
+  LifeLineBackgroundColor #FFFFFF
+  GroupBorderColor #000000
+  GroupBackgroundColor #FFFFFF
+  GroupHeaderFontColor #000000
+  DividerBackgroundColor #FFFFFF
+  DividerBorderColor #000000
+}
+
+actor       "Pengguna"                      as Pengguna
+boundary    "user/rewards/index.blade.php"  as RewardView
+control     "User\RewardController"         as RewardCtrl
+control     "RedemptionService"             as RedeemSvc
+entity      "Reward"                        as RewardModel
+entity      "User"                          as UserModel
+entity      "Redemption"                    as RedemptionModel
+
+== Menampilkan Halaman Reward ==
+
+Pengguna    ->  RewardCtrl      : GET /user/rewards
+activate RewardCtrl
+
+RewardCtrl  ->  RewardModel     : Reward::orderByDesc('reward_id')->get()
+activate RewardModel
+RewardModel --> RewardCtrl      : $rewards
+deactivate RewardModel
+
+RewardCtrl  ->  UserModel       : auth()->user()
+activate UserModel
+UserModel   --> RewardCtrl      : $user (poin)
+deactivate UserModel
+
+RewardCtrl  ->  RedemptionModel : Redemption::where(user_id)\n->with('reward:...')\n->orderByDesc('tanggal_redeem')->get()
+activate RedemptionModel
+RedemptionModel --> RewardCtrl  : $history
+deactivate RedemptionModel
+
+RewardCtrl  ->  RewardView      : view('user.rewards.index',\n[rewards, user, history])
+activate RewardView
+RewardView  --> Pengguna        : Grid reward + saldo poin\n(tombol "Redeem" enabled jika poin cukup\n& stok > 0, singgah "View History")
+deactivate RewardView
+deactivate RewardCtrl
+
+== ALUR A: Menukar Reward (Redeem) ==
+
+Pengguna    ->  RewardView      : Klik "Redeem Sekarang"\npada kartu reward
+activate RewardView
+RewardView  --> Pengguna        : Tampil modal konfirmasi:\n- Nama reward\n- Poin digunakan
+deactivate RewardView
+
+Pengguna    ->  RewardCtrl      : POST /user/rewards/redeem\n{reward_id}\n(JS fetch dari tombol "Ya, Redeem!")
+activate RewardCtrl
+
+RewardCtrl  ->  RewardCtrl      : validate(reward_id exists)
+RewardCtrl  ->  UserModel       : auth()->user()
+activate UserModel
+UserModel   --> RewardCtrl      : $user
+deactivate UserModel
+
+RewardCtrl  ->  RewardModel     : Reward::findOrFail(reward_id)
+activate RewardModel
+RewardModel --> RewardCtrl      : $reward
+deactivate RewardModel
+
+RewardCtrl  ->  RedeemSvc       : redeem($user, $reward)
+activate RedeemSvc
+
+RedeemSvc   ->  RedeemSvc       : DB::transaction() — BEGIN
+
+RedeemSvc   ->  UserModel       : User::where(user_id)\n->lockForUpdate()->firstOrFail()
+activate UserModel
+UserModel   --> RedeemSvc       : $lockedUser
+deactivate UserModel
+
+RedeemSvc   ->  RewardModel     : Reward::where(reward_id)\n->lockForUpdate()->firstOrFail()
+activate RewardModel
+RewardModel --> RedeemSvc       : $lockedReward
+deactivate RewardModel
+
+alt stok <= 0
+    RedeemSvc --> RewardCtrl    : [error: 'out_of_stock']
+    RewardCtrl --> Pengguna     : JSON 422 {success:false,\n"Stok reward habis."}
+else poin user < poin reward
+    RedeemSvc --> RewardCtrl    : [error: 'insufficient_points']
+    RewardCtrl --> Pengguna     : JSON 422 {success:false,\n"Poin Anda tidak mencukupi."}
+else Stok ada & poin cukup
+    RedeemSvc ->  UserModel     : $lockedUser->decrement('poin', reward.poin)
+    activate UserModel
+    UserModel --> RedeemSvc     : user.poin dikurangi
+    deactivate UserModel
+
+    RedeemSvc ->  RewardModel   : $lockedReward->decrement('stok')
+    activate RewardModel
+    RewardModel --> RedeemSvc   : reward.stok dikurangi
+    deactivate RewardModel
+
+    RedeemSvc ->  RedemptionModel : Redemption::create([\nuser_id, reward_id,\npoin_digunakan\n])
+    activate RedemptionModel
+    RedemptionModel --> RedeemSvc : $redemption
+    deactivate RedemptionModel
+
+    RedeemSvc ->  RedeemSvc     : DB::transaction() — COMMIT
+
+    RedeemSvc --> RewardCtrl    : [redemption, error:null]
+
+    RewardCtrl ->  UserModel    : $user->fresh()->poin
+    activate UserModel
+    UserModel --> RewardCtrl    : sisa_poin
+    deactivate UserModel
+
+    RewardCtrl -->  Pengguna    : JSON 200 {\nsuccess:true,\nmessage:"Reward berhasil di-redeem!",\ndata:{sisa_poin, sisa_stok}\n}\n→ JS update saldo poin\n→ update stok badge\n→ update tombol redeem\n→ toast sukses
+end
+deactivate RedeemSvc
+deactivate RewardCtrl
+
+== ALUR B: Melihat Riwayat Redeem ==
+
+Pengguna    ->  RewardView      : Klik "View History"
+activate RewardView
+RewardView  --> Pengguna        : Tampil modal history\n(data sudah dimuat saat GET /user/rewards)
+deactivate RewardView
+
+note over Pengguna, RewardView
+  Data history dimuat server-side
+  dan dirender di modal via Blade @foreach.
+  Tidak ada fetch AJAX untuk history modal.
+end note
+
+@enduml

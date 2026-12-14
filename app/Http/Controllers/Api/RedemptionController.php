@@ -15,16 +15,18 @@ class RedemptionController extends Controller
     public function __construct(private RedemptionService $redemptions) {}
 
     /**
-     * Redeem a reward for a user.
+     * Redeem a reward for the authenticated user.
+     *
+     * POST /api/rewards/redeem  (auth:sanctum)
+     * Body: { "reward_id": 1 }
      */
     public function redeem(Request $request): JsonResponse
     {
         $validated = $request->validate([
-            'user_id' => ['required', 'integer', 'exists:users,user_id'],
             'reward_id' => ['required', 'integer', 'exists:rewards,reward_id'],
         ]);
 
-        $user = User::find($validated['user_id']);
+        $user = $request->user();
         $reward = Reward::find($validated['reward_id']);
 
         $result = $this->redemptions->redeem($user, $reward);
@@ -55,9 +57,22 @@ class RedemptionController extends Controller
 
     /**
      * History of redemptions for a user.
+     * Only the account owner or an admin may access this.
+     *
+     * GET /api/users/{user}/redemptions  (auth:sanctum)
      */
-    public function history(int $userId): JsonResponse
+    public function history(Request $request, int $userId): JsonResponse
     {
+        $authUser = $request->user();
+
+        // Ownership check: only the account owner or admin may read history.
+        if ($authUser->user_id !== $userId && $authUser->role !== 'admin') {
+            return response()->json([
+                'success' => false,
+                'message' => 'Anda tidak memiliki akses ke riwayat user lain',
+            ], 403);
+        }
+
         $user = User::find($userId);
 
         if (! $user) {

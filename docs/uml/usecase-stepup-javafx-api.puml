@@ -1,0 +1,216 @@
+@startuml usecase-stepup-javafx-api
+
+' ============================================================
+' StepUp — Use Case Diagram (JavaFX Desktop Client & REST API)
+' UML 2.5 | Based on routes/api.php & JavafxController audit
+' ============================================================
+
+left to right direction
+
+skinparam packageStyle rectangle
+skinparam shadowing false
+skinparam roundcorner 12
+skinparam nodesep 22
+skinparam ranksep 70
+skinparam defaultFontName "Segoe UI"
+skinparam defaultFontSize 11
+
+skinparam actor {
+  BackgroundColor #FEF3C7
+  BorderColor     #D97706
+  FontColor       #78350F
+  FontStyle       bold
+}
+
+skinparam usecase {
+  BackgroundColor #F8FAFC
+  BorderColor     #475569
+  FontColor       #1E293B
+  ArrowColor      #64748B
+}
+
+skinparam package {
+  BackgroundColor #FFFFFF
+  BorderColor     #CBD5E1
+  FontColor       #334155
+  FontStyle       bold
+}
+
+skinparam note {
+  BackgroundColor #FEF2F2
+  BorderColor     #EF4444
+  FontColor       #7F1D1D
+  FontSize        9
+}
+
+' ============================================================
+' ACTOR
+' ============================================================
+
+actor "JavaFX Desktop\nClient" as javafx #FEF3C7
+
+' ============================================================
+' SYSTEM BOUNDARY
+' ============================================================
+
+rectangle "StepUp REST API" {
+
+  ' ----------------------------------------------------------
+  ' PACKAGE 1: Autentikasi API
+  ' Sumber: routes/api.php → /api/javafx/auth_*
+  '         JavafxController@login, @register
+  ' ----------------------------------------------------------
+  package "Autentikasi API" as PKG_AUTH {
+
+    usecase "Login via API\nPOST /api/javafx/auth_login"      as UC_API_LOGIN
+    usecase "Registrasi via API\nPOST /api/javafx/auth_register" as UC_API_REGISTER
+  }
+
+  ' ----------------------------------------------------------
+  ' PACKAGE 2: Profil API
+  ' Sumber: routes/api.php → /api/profile/*
+  '         Api\ProfileController@show, @update, @updatePassword
+  ' ----------------------------------------------------------
+  package "Profil API" as PKG_PROFILE {
+
+    usecase "Melihat Profil &\nStatistik Pengguna\nGET /api/profile/get/{id}"    as UC_API_PROFILE_GET
+    usecase "Memperbarui Profil\n& Foto\nPOST /api/profile/update/{id}"          as UC_API_PROFILE_UPDATE
+    usecase "Mengubah Password\nPOST /api/profile/update_password/{id}"          as UC_API_PROFILE_PWD
+  }
+
+  ' ----------------------------------------------------------
+  ' PACKAGE 3: Challenge API
+  ' Sumber: routes/api.php → apiResource 'challenges'
+  '         + POST challenges/{challenge}/join
+  '         + POST challenges/{challenge}/log_progress
+  '         Api\ChallengeController
+  ' ----------------------------------------------------------
+  package "Challenge API" as PKG_CHALLENGE {
+
+    usecase "Melihat Semua Challenge\nGET /api/challenges"             as UC_API_CHAL_LIST
+    usecase "Melihat Detail Challenge\nGET /api/challenges/{id}"       as UC_API_CHAL_SHOW
+    usecase "Membuat Challenge\nPOST /api/challenges"                  as UC_API_CHAL_CREATE
+    usecase "Memperbarui Challenge\nPUT /api/challenges/{id}"          as UC_API_CHAL_UPDATE
+    usecase "Menghapus Challenge\nDELETE /api/challenges/{id}"         as UC_API_CHAL_DELETE
+    usecase "Mengikuti Challenge\nPOST /api/challenges/{id}/join"      as UC_API_CHAL_JOIN
+    usecase "Log Progress Challenge\nPOST /api/challenges/{id}/log_progress" as UC_API_CHAL_PROGRESS
+  }
+
+  ' ----------------------------------------------------------
+  ' PACKAGE 4: Reward & Redeem API
+  ' Sumber: routes/api.php → apiResource 'rewards'
+  '         + POST /api/rewards/redeem
+  '         + GET  /api/users/{user}/redemptions
+  '         Api\RewardController, Api\RedemptionController
+  '         + JavafxController@rewards*, @rewardsRedeem, @rewardsHistory
+  ' ----------------------------------------------------------
+  package "Reward & Redeem API" as PKG_REWARD {
+
+    usecase "Melihat Semua Reward\nGET /api/rewards\nGET /api/javafx/rewards_get"               as UC_API_RWD_LIST
+    usecase "Melihat Detail Reward\nGET /api/rewards/{id}"                                      as UC_API_RWD_SHOW
+    usecase "Membuat Reward\nPOST /api/rewards\nPOST /api/javafx/rewards_post"                  as UC_API_RWD_CREATE
+    usecase "Memperbarui Reward\nPUT /api/rewards/{id}\nPOST /api/javafx/rewards_update"        as UC_API_RWD_UPDATE
+    usecase "Menghapus Reward\nDELETE /api/rewards/{id}\nPOST /api/javafx/rewards_delete"       as UC_API_RWD_DELETE
+    usecase "Menukar Reward (Redeem)\nPOST /api/rewards/redeem\nPOST /api/javafx/rewards_redeem" as UC_API_RWD_REDEEM
+    usecase "Melihat Riwayat Redeem\nGET /api/users/{id}/redemptions\nGET /api/javafx/rewards_history" as UC_API_RWD_HISTORY
+  }
+
+  ' ----------------------------------------------------------
+  ' PACKAGE 5: Komunitas API
+  ' Sumber: routes/api.php → apiResource 'community'
+  '         + GET/POST community/{id}/comments
+  '         + DELETE community/comments/{id}
+  '         Api\SocialController
+  '         + JavafxController@community*
+  ' ----------------------------------------------------------
+  package "Komunitas API" as PKG_SOCIAL {
+
+    usecase "Melihat Semua Postingan\nGET /api/community\nGET /api/javafx/community_feed_get"            as UC_API_SOC_LIST
+    usecase "Melihat Detail Postingan\nGET /api/community/{id}"                                          as UC_API_SOC_SHOW
+    usecase "Membuat Postingan\nPOST /api/community\nPOST /api/javafx/community_feed_post"               as UC_API_SOC_CREATE
+    usecase "Memperbarui Postingan\nPUT /api/community/{id}\nPOST /api/javafx/community_feed_update"     as UC_API_SOC_UPDATE
+    usecase "Menghapus Postingan\nDELETE /api/community/{id}\nPOST /api/javafx/community_feed_delete"    as UC_API_SOC_DELETE
+    usecase "Melihat Komentar Postingan\nGET /api/community/{id}/comments"                               as UC_API_SOC_CMT_GET
+    usecase "Menambah Komentar\nPOST /api/community/{id}/comments"                                       as UC_API_SOC_CMT_POST
+    usecase "Menghapus Komentar\nDELETE /api/community/comments/{id}"                                    as UC_API_SOC_CMT_DEL
+  }
+
+  ' ----------------------------------------------------------
+  ' PACKAGE 6: Manajemen User API
+  ' Sumber: routes/api.php → apiResource 'users' (except store)
+  '         + JavafxController@usersGet, @usersUpdate, @usersDelete
+  '         Api\UserController
+  ' ----------------------------------------------------------
+  package "Manajemen User API" as PKG_USERS {
+
+    usecase "Melihat Semua User\nGET /api/users\nGET /api/javafx/users_get"              as UC_API_USR_LIST
+    usecase "Melihat Detail User\nGET /api/users/{id}"                                   as UC_API_USR_SHOW
+    usecase "Memperbarui Data User\nPUT /api/users/{id}\nPOST /api/javafx/users_update"  as UC_API_USR_UPDATE
+    usecase "Menghapus User\nDELETE /api/users/{id}\nPOST /api/javafx/users_delete"      as UC_API_USR_DELETE
+  }
+
+}
+
+' ============================================================
+' SECURITY WARNING NOTE
+' ============================================================
+
+note bottom of PKG_AUTH
+  <b>⚠ Temuan Keamanan:</b>
+  Semua endpoint /api/javafx/* dan
+  /api/rewards, /api/challenges, /api/community,
+  /api/users, /api/profile/* tidak memiliki
+  middleware autentikasi (auth:sanctum / auth).
+  Siapa pun dapat memanggil endpoint admin-level
+  (hapus user, hapus reward) tanpa token.
+  Perlu ditambahkan proteksi autentikasi.
+end note
+
+' ============================================================
+' ACTOR ASSOCIATIONS
+' ============================================================
+
+' Autentikasi API
+javafx --> UC_API_LOGIN
+javafx --> UC_API_REGISTER
+
+' Profil API
+javafx --> UC_API_PROFILE_GET
+javafx --> UC_API_PROFILE_UPDATE
+javafx --> UC_API_PROFILE_PWD
+
+' Challenge API
+javafx --> UC_API_CHAL_LIST
+javafx --> UC_API_CHAL_SHOW
+javafx --> UC_API_CHAL_CREATE
+javafx --> UC_API_CHAL_UPDATE
+javafx --> UC_API_CHAL_DELETE
+javafx --> UC_API_CHAL_JOIN
+javafx --> UC_API_CHAL_PROGRESS
+
+' Reward & Redeem API
+javafx --> UC_API_RWD_LIST
+javafx --> UC_API_RWD_SHOW
+javafx --> UC_API_RWD_CREATE
+javafx --> UC_API_RWD_UPDATE
+javafx --> UC_API_RWD_DELETE
+javafx --> UC_API_RWD_REDEEM
+javafx --> UC_API_RWD_HISTORY
+
+' Komunitas API
+javafx --> UC_API_SOC_LIST
+javafx --> UC_API_SOC_SHOW
+javafx --> UC_API_SOC_CREATE
+javafx --> UC_API_SOC_UPDATE
+javafx --> UC_API_SOC_DELETE
+javafx --> UC_API_SOC_CMT_GET
+javafx --> UC_API_SOC_CMT_POST
+javafx --> UC_API_SOC_CMT_DEL
+
+' Manajemen User API
+javafx --> UC_API_USR_LIST
+javafx --> UC_API_USR_SHOW
+javafx --> UC_API_USR_UPDATE
+javafx --> UC_API_USR_DELETE
+
+@enduml

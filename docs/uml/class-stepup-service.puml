@@ -1,0 +1,234 @@
+@startuml class-stepup-service
+
+' ============================================================
+'  StepUp — Full Class Diagram (Model + Service)
+'  7 Model inti + 3 Service bisnis, UML 2.5
+'  Generated: READ-ONLY audit of app/Models + app/Services
+' ============================================================
+
+top to bottom direction
+
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam linetype polyline
+skinparam nodesep 45
+skinparam ranksep 55
+skinparam defaultFontName "Segoe UI"
+skinparam defaultFontSize 11
+
+skinparam class {
+    BackgroundColor     #F8FAFC
+    HeaderBackgroundColor #EFF6FF
+    BorderColor         #334155
+    FontColor           #0F172A
+    AttributeFontColor  #0F172A
+    StereotypeFontColor #64748B
+    ArrowColor          #334155
+}
+
+skinparam package {
+    BackgroundColor     #FAFAFA
+    BorderColor         #64748B
+    FontColor           #0F172A
+}
+
+' ============================================================
+'  PACKAGE: Models
+' ============================================================
+
+package "Models" {
+
+    class User <<Model>> {
+        - user_id           : bigint   {PK}
+        - name              : string
+        - email             : string
+        - email_verified_at : datetime
+        - password          : string
+        - role              : string
+        - status            : string
+        - poin              : int
+        - foto_profile      : string
+        __
+        + isAdmin()               : bool
+        + challengeParticipants() : HasMany
+        + completedChallenges()   : HasMany
+        + redemptions()           : HasMany
+        + socialPosts()           : HasMany
+        + comments()              : HasMany
+    }
+
+    class Challenge <<Model>> {
+        - challenge_id   : bigint  {PK}
+        - title          : string
+        - description    : text
+        - banner_image   : string
+        - challenge_type : string
+        - goal_type      : string
+        - goal_value     : int
+        - reward_points  : int
+        - badge_reward   : string
+        - start_date     : date
+        - end_date       : date
+        - status         : string
+        __
+        + participants()          : HasMany
+        + completedParticipants() : HasMany
+    }
+
+    class ChallengeParticipant <<Model>> {
+        - challenge_participant_id : bigint   {PK}
+        - challenge_id             : bigint   {FK}
+        - user_id                  : bigint   {FK}
+        - current_progress         : int
+        - completion_status        : string
+        - joined_at                : datetime
+        __
+        + challenge() : BelongsTo
+        + user()      : BelongsTo
+    }
+
+    class Reward <<Model>> {
+        - reward_id   : bigint {PK}
+        - name_reward : string
+        - description : text
+        - poin        : int
+        - gambar      : string
+        - stok        : int
+        __
+        + redemptions() : HasMany
+    }
+
+    class Redemption <<Model>> {
+        - redemption_id  : bigint   {PK}
+        - user_id        : bigint   {FK}
+        - reward_id      : bigint   {FK}
+        - poin_digunakan : int
+        - tanggal_redeem : datetime
+        __
+        + user()   : BelongsTo
+        + reward() : BelongsTo
+    }
+
+    class Social <<Model>> {
+        - social_id  : bigint  {PK}
+        - user_id    : bigint  {FK}
+        - deskripsi  : text
+        - gambar     : string
+        - langkah    : int
+        - jarak      : decimal
+        - kalori     : int
+        __
+        + user()     : BelongsTo
+        + comments() : HasMany
+    }
+
+    class Comment <<Model>> {
+        - comment_id : bigint {PK}
+        - social_id  : bigint {FK}
+        - user_id    : bigint {FK}
+        - komentar   : text
+        __
+        + social() : BelongsTo
+        + user()   : BelongsTo
+    }
+
+}
+
+' ============================================================
+'  PACKAGE: Services
+' ============================================================
+
+package "Services" {
+
+    class ChallengeService <<Service>> {
+        {static} + ERROR_ALREADY_JOINED         : string
+        {static} + ERROR_NOT_JOINED             : string
+        {static} + ERROR_ALREADY_COMPLETED      : string
+        {static} + ERROR_CANNOT_UNJOIN_COMPLETED : string
+        __
+        + join(challengeId : int, userId : int) : array
+        + unjoin(challengeId : int, userId : int) : array
+        + logProgress(challengeId : int, userId : int, value : int, incremental : bool) : array
+    }
+
+    class RedemptionService <<Service>> {
+        {static} + ERROR_OUT_OF_STOCK        : string
+        {static} + ERROR_INSUFFICIENT_POINTS : string
+        __
+        + redeem(user : User, reward : Reward) : array
+    }
+
+    class MediaStorageService <<Service>> {
+        __
+        + storeRewardImage(file : UploadedFile, oldFilename : string) : string
+        + deleteRewardImage(filename : string) : void
+        + storeSocialImage(file : UploadedFile, oldFilename : string) : string
+        + deleteSocialImage(filename : string) : void
+        + storeChallengeBanner(file : UploadedFile, oldPath : string) : string
+        + deleteChallengeBanner(path : string) : void
+        - uniqueFilename(file : UploadedFile) : string
+    }
+
+    note bottom of MediaStorageService
+        Digunakan oleh Controller untuk manajemen
+        file media: banner Challenge, gambar Reward,
+        dan gambar Social. Tidak bergantung langsung
+        pada Model Eloquent manapun.
+    end note
+
+}
+
+' ============================================================
+'  RELASI ANTAR MODEL
+' ============================================================
+
+' --- Cabang Kiri (Challenge domain) ---
+
+User         "1"     -down-  "0..*"  ChallengeParticipant : mengikuti >
+Challenge    "1"    *-down-  "0..*"  ChallengeParticipant : memiliki peserta >
+
+' --- Cabang Tengah (Redemption domain) ---
+
+User         "1"     -down-  "0..*"  Redemption : melakukan >
+Reward       "1"     -down-  "0..*"  Redemption : ditukar pada >
+
+' --- Cabang Kanan (Social domain) ---
+
+User         "1"    *-down-  "0..*"  Social  : membuat >
+Social       "1"    *-down-  "0..*"  Comment : memiliki >
+User         "0..1"  -right- "0..*"  Comment : menulis >
+
+' ============================================================
+'  RELASI DEPENDENCY: Service -> Model  <<use>>
+' ============================================================
+
+ChallengeService   ..> ChallengeParticipant : <<use>>
+ChallengeService   ..> Challenge            : <<use>>
+ChallengeService   ..> User                 : <<use>>
+
+RedemptionService  ..> User                 : <<use>>
+RedemptionService  ..> Reward               : <<use>>
+RedemptionService  ..> Redemption           : <<use>>
+
+' ============================================================
+'  STYLING OVERRIDE: Services (hijau)
+' ============================================================
+
+skinparam class {
+    BackgroundColor<<Service>>      #F0FDF4
+    HeaderBackgroundColor<<Service>> #DCFCE7
+    BorderColor<<Service>>          #15803D
+    StereotypeFontColor<<Service>>  #166534
+}
+
+' ============================================================
+'  LAYOUT HINTS
+'  User di tengah atas; cabang domain merata ke bawah;
+'  Services package di bawah, menghubungkan ke model masing-masing
+' ============================================================
+
+Challenge    -right[hidden]- User
+User         -right[hidden]- Reward
+
+@enduml

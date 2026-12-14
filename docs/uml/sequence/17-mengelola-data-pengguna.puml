@@ -1,0 +1,143 @@
+@startuml 17-mengelola-data-pengguna
+' ============================================================
+'  UC-17: Mengelola Data Pengguna (Admin)
+'  Aktor   : Admin
+'  Routes  :
+'    GET    /admin/users           index()
+'    GET    /admin/users/{id}/edit edit()
+'    PUT    /admin/users/{id}      update()
+'    DELETE /admin/users/{id}      destroy()
+'  Semua: middleware(auth, verified, admin)
+'  Catatan Route: create & store TIDAK ada (admin tidak
+'    bisa mendaftarkan user baru; registrasi hanya via
+'    /register publik)
+'  Boundary: admin/users/index.blade.php
+'            admin/users/edit.blade.php
+'  Control : Admin\UserController
+'  Entity  : User
+' ============================================================
+
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam defaultFontName "Arial"
+skinparam defaultFontSize 11
+skinparam sequenceMessageAlign center
+skinparam responseMessageBelowArrow true
+skinparam ParticipantPadding 20
+skinparam BoxPadding 10
+
+skinparam actor {
+  BackgroundColor #FFFFFF
+  BorderColor #000000
+  FontColor #000000
+}
+skinparam boundary {
+  BackgroundColor #FFFFFF
+  BorderColor #000000
+  FontColor #000000
+}
+skinparam control {
+  BackgroundColor #FFFFFF
+  BorderColor #000000
+  FontColor #000000
+}
+skinparam entity {
+  BackgroundColor #FFFFFF
+  BorderColor #000000
+  FontColor #000000
+}
+skinparam sequence {
+  ArrowColor #000000
+  LifeLineBorderColor #000000
+  LifeLineBackgroundColor #FFFFFF
+  GroupBorderColor #000000
+  GroupBackgroundColor #FFFFFF
+  GroupHeaderFontColor #000000
+  DividerBackgroundColor #FFFFFF
+  DividerBorderColor #000000
+}
+
+actor       "Admin"                         as Admin
+boundary    "admin/users/index.blade.php"   as UserIndex
+boundary    "admin/users/edit.blade.php"    as UserForm
+control     "Admin\UserController"          as UserCtrl
+entity      "User"                          as UserModel
+
+== READ: Daftar Pengguna ==
+
+Admin       ->  UserCtrl        : GET /admin/users\n(?search=...&role=...)
+activate UserCtrl
+
+UserCtrl    ->  UserModel       : User::query()\n->when(search, whereRaw LOWER(name|email) LIKE)\n->when(role, where('role', role))\n->orderByDesc('user_id')->get()
+activate UserModel
+UserModel   --> UserCtrl        : $users
+deactivate UserModel
+
+UserCtrl    ->  UserIndex       : view('admin.users.index', [users])
+activate UserIndex
+UserIndex   --> Admin           : Tabel:\nuser_id, nama, email, role badge,\nstatus badge, poin, tombol Edit/Hapus\n+ filter: search + dropdown role
+deactivate UserIndex
+deactivate UserCtrl
+
+== UPDATE: Edit Data Pengguna ==
+
+Admin       ->  UserCtrl        : GET /admin/users/{id}/edit
+activate UserCtrl
+UserCtrl    ->  UserModel       : User::findOrFail(id)\n(route model binding)
+activate UserModel
+UserModel   --> UserCtrl        : $user
+deactivate UserModel
+UserCtrl    ->  UserForm        : view('admin.users.edit', [user])
+activate UserForm
+UserForm    --> Admin           : Form pre-filled:\nname, email, role,\nstatus, poin\n+ field password (opsional)
+deactivate UserForm
+deactivate UserCtrl
+
+Admin       ->  UserCtrl        : PUT /admin/users/{id}\n{name, email, role,\nstatus, poin, password?}
+activate UserCtrl
+UserCtrl    ->  UserCtrl        : validate()\n[name required, email unique,\nrole in:user|admin,\nstatus in:active|inactive,\npoin int min:0]\n+ if password filled:\n  [min:8, confirmed]
+
+alt Validasi Gagal
+    UserCtrl --> Admin          : back() + errors
+else Validasi Lolos
+    UserCtrl ->  UserModel      : $user->name = ...\n$user->email = ...\n$user->role = ...\n$user->status = ...\n$user->poin = ...
+    activate UserModel
+    UserModel --> UserCtrl      : (dirty)
+    deactivate UserModel
+
+    alt Password diisi
+        UserCtrl -> UserModel   : $user->password = Hash::make(password)
+    end
+
+    UserCtrl    ->  UserModel   : $user->save()
+    activate UserModel
+    UserModel   --> UserCtrl    : tersimpan
+    deactivate UserModel
+
+    UserCtrl    --> Admin       : Redirect /admin/users\n+ flash 'Data user berhasil diperbarui.'
+end
+deactivate UserCtrl
+
+== DELETE: Hapus Pengguna ==
+
+Admin       ->  UserCtrl        : DELETE /admin/users/{id}\n(form submit + confirm dialog)
+activate UserCtrl
+
+UserCtrl    ->  UserModel       : $user (route model binding)
+activate UserModel
+UserModel   --> UserCtrl        : $user
+deactivate UserModel
+
+alt Admin menghapus akun dirinya sendiri\n($user->user_id === auth()->id())
+    UserCtrl --> Admin          : Redirect /admin/users\n+ flash error\n'Tidak bisa menghapus akun sendiri.'
+else User lain
+    UserCtrl ->  UserModel      : $user->delete()
+    activate UserModel
+    note right : CASCADE DB:\nChallengeParticipant, Redemption,\nSocial, Comment milik user\nihapus otomatis
+    UserModel   --> UserCtrl    : deleted
+    deactivate UserModel
+    UserCtrl    --> Admin       : Redirect /admin/users\n+ flash 'User berhasil dihapus.'
+end
+deactivate UserCtrl
+
+@enduml

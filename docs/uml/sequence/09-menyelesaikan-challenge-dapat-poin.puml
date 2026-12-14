@@ -1,0 +1,124 @@
+@startuml 09-menyelesaikan-challenge-dapat-poin
+' ============================================================
+'  UC-09: Menyelesaikan Challenge & Mendapat Poin
+'  Aktor   : Pengguna
+'  Relasi  : <<extend>> dari UC-07 (Memperbarui Progress)
+'  Trigger : Saat ChallengeService::logProgress() mendeteksi
+'            newProgress >= goal_value
+'  Service : ChallengeService::logProgress() (dalam DB::transaction)
+'  Entity  : ChallengeParticipant, Challenge, User
+'  Catatan : Tidak ada endpoint terpisah — ini adalah
+'            cabang logis di dalam UC-07.
+' ============================================================
+
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam defaultFontName "Arial"
+skinparam defaultFontSize 11
+skinparam sequenceMessageAlign center
+skinparam responseMessageBelowArrow true
+skinparam ParticipantPadding 20
+skinparam BoxPadding 10
+
+skinparam actor {
+  BackgroundColor #FFFFFF
+  BorderColor #000000
+  FontColor #000000
+}
+skinparam boundary {
+  BackgroundColor #FFFFFF
+  BorderColor #000000
+  FontColor #000000
+}
+skinparam control {
+  BackgroundColor #FFFFFF
+  BorderColor #000000
+  FontColor #000000
+}
+skinparam entity {
+  BackgroundColor #FFFFFF
+  BorderColor #000000
+  FontColor #000000
+}
+skinparam sequence {
+  ArrowColor #000000
+  LifeLineBorderColor #000000
+  LifeLineBackgroundColor #FFFFFF
+  GroupBorderColor #000000
+  GroupBackgroundColor #FFFFFF
+  GroupHeaderFontColor #000000
+  DividerBackgroundColor #FFFFFF
+  DividerBorderColor #000000
+}
+
+actor       "Pengguna"                          as Pengguna
+boundary    "user/challenges/index.blade.php"   as ChalView
+control     "User\ChallengeController"          as ChalCtrl
+control     "ChallengeService"                  as ChalSvc
+entity      "ChallengeParticipant"              as CPModel
+entity      "Challenge"                         as ChalModel
+entity      "User"                              as UserModel
+
+note over Pengguna, ChalModel
+  Alur ini <<extend>> UC-07.
+  Dimulai saat newProgress >= goal_value
+  di dalam ChallengeService::logProgress().
+end note
+
+Pengguna    ->  ChalView        : Input progress_value yang membuat\ntotal >= goal_value
+ChalView    ->  ChalCtrl        : POST /user/challenges/log_progress\n{challenge_id, progress_value}
+activate ChalCtrl
+
+ChalCtrl    ->  ChalSvc         : logProgress(challengeId, userId,\nvalue, incremental=true)
+activate ChalSvc
+
+ChalSvc     ->  ChalSvc         : DB::transaction() — BEGIN
+
+ChalSvc     ->  CPModel         : where(challenge_id, user_id)\n->lockForUpdate()->first()
+activate CPModel
+CPModel     --> ChalSvc         : $participant (status=in_progress)
+deactivate CPModel
+
+ChalSvc     ->  ChalModel       : Challenge::find(challengeId)
+activate ChalModel
+ChalModel   --> ChalSvc         : $challenge\n(goal_value, reward_points)
+deactivate ChalModel
+
+ChalSvc     ->  ChalSvc         : newProgress = min(\ncurrent + value,\ngoal_value\n)
+
+note over ChalSvc
+  Kondisi ekstensi terpenuhi:
+  newProgress >= goal_value
+end note
+
+ChalSvc     ->  ChalSvc         : completion_status = 'completed'\njustCompleted = true
+
+alt reward_points > 0
+    ChalSvc ->  UserModel       : User::where(user_id=userId)\n->lockForUpdate()->firstOrFail()\n->increment('poin', reward_points)
+    activate UserModel
+    note right : Row-level lock mencegah\nrace condition saat concurrent\nrequest increment poin
+    UserModel --> ChalSvc       : poin user bertambah\n(atomic update di DB)
+    deactivate UserModel
+    ChalSvc ->  ChalSvc         : pointsAwarded = reward_points
+else reward_points = 0
+    ChalSvc ->  ChalSvc         : pointsAwarded = 0
+end
+
+ChalSvc     ->  CPModel         : $participant->current_progress = newProgress\n$participant->completion_status = 'completed'\n$participant->save()
+activate CPModel
+CPModel     --> ChalSvc         : tersimpan
+deactivate CPModel
+
+ChalSvc     ->  ChalSvc         : DB::transaction() — COMMIT
+
+ChalSvc     --> ChalCtrl        : [\n  participant: $participant->fresh(),\n  justCompleted: true,\n  pointsAwarded: N,\n  error: null\n]
+deactivate ChalSvc
+
+ChalCtrl    ->  ChalCtrl        : progress_percent = 100\n(karena newProgress == goal_value)
+
+ChalCtrl    --> ChalView        : JSON 200 {\n  success: true,\n  message: "🎉 Challenge selesai!\n  Anda mendapat N poin.",\n  data: {\n    current_progress: goal_value,\n    progress_percent: 100,\n    completion_status: "completed",\n    reward_points: N,\n    just_completed: true,\n    sisa_poin: total_poin_user\n  }\n}
+deactivate ChalCtrl
+
+ChalView    -->  Pengguna       : Toast "🎉 Challenge selesai! +N poin"\nKartu challenge berubah:\n- Badge "✓ Selesai"\n- Progress bar penuh (100%)\n- Tombol "Selesai (+N pts)" (disabled)\nHalaman reload otomatis
+
+@enduml

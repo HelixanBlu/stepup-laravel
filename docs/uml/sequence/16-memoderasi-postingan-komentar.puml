@@ -1,0 +1,122 @@
+@startuml 16-memoderasi-postingan-komentar
+' ============================================================
+'  UC-16: Memoderasi Postingan & Komentar
+'  Aktor   : Admin
+'  Routes  :
+'    GET    /admin/socials                      index()
+'    DELETE /admin/socials/{social}             destroy()
+'    GET    /admin/socials/{social}/comments    showComments()
+'    DELETE /admin/socials/{social}/comments/{comment}  destroyComment()
+'  Semua: middleware(auth, verified, admin)
+'  Boundary: admin/socials/index.blade.php
+'            admin/socials/comments.blade.php
+'  Control : Admin\SocialController, MediaStorageService
+'  Entity  : Social, Comment
+' ============================================================
+
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam defaultFontName "Arial"
+skinparam defaultFontSize 11
+skinparam sequenceMessageAlign center
+skinparam responseMessageBelowArrow true
+skinparam ParticipantPadding 20
+skinparam BoxPadding 10
+
+skinparam actor {
+  BackgroundColor #FFFFFF
+  BorderColor #000000
+  FontColor #000000
+}
+skinparam boundary {
+  BackgroundColor #FFFFFF
+  BorderColor #000000
+  FontColor #000000
+}
+skinparam control {
+  BackgroundColor #FFFFFF
+  BorderColor #000000
+  FontColor #000000
+}
+skinparam entity {
+  BackgroundColor #FFFFFF
+  BorderColor #000000
+  FontColor #000000
+}
+skinparam sequence {
+  ArrowColor #000000
+  LifeLineBorderColor #000000
+  LifeLineBackgroundColor #FFFFFF
+  GroupBorderColor #000000
+  GroupBackgroundColor #FFFFFF
+  GroupHeaderFontColor #000000
+  DividerBackgroundColor #FFFFFF
+  DividerBorderColor #000000
+}
+
+actor       "Admin"                             as Admin
+boundary    "admin/socials/index.blade.php"     as SocialIndex
+boundary    "admin/socials/comments.blade.php"  as CommentView
+control     "Admin\SocialController"            as SocialCtrl
+control     "MediaStorageService"               as MediaSvc
+entity      "Social"                            as SocialModel
+entity      "Comment"                           as CommentModel
+
+== READ: Lihat Semua Postingan ==
+
+Admin       ->  SocialCtrl      : GET /admin/socials\n(?search=...)
+activate SocialCtrl
+
+SocialCtrl  ->  SocialModel     : Social::query()\n->with('user:user_id,name')\n->withCount('comments')\n->when(search, whereRaw LOWER(deskripsi) LIKE)\n->orderByDesc('social_id')->get()
+activate SocialModel
+SocialModel --> SocialCtrl      : $posts (+ user, comments_count)
+deactivate SocialModel
+
+SocialCtrl  ->  SocialIndex     : view('admin.socials.index', [posts])
+activate SocialIndex
+SocialIndex --> Admin           : Feed postingan:\n- Nama user, waktu, deskripsi\n- Stats: langkah/jarak/kalori\n- Jumlah komentar\n- Tombol "Lihat Komentar" / "Hapus Post"
+deactivate SocialIndex
+deactivate SocialCtrl
+
+== DELETE: Hapus Postingan ==
+
+Admin       ->  SocialCtrl      : DELETE /admin/socials/{social}\n(form submit + confirm dialog)
+activate SocialCtrl
+SocialCtrl  ->  MediaSvc        : deleteSocialImage($social->gambar)
+activate MediaSvc
+MediaSvc    --> SocialCtrl      : file dihapus (jika ada)
+deactivate MediaSvc
+SocialCtrl  ->  SocialModel     : $social->delete()
+activate SocialModel
+note right : CASCADE DB:\nSemua Comment pada post ini\nihapus otomatis
+SocialModel --> SocialCtrl      : deleted
+deactivate SocialModel
+SocialCtrl  --> Admin           : Redirect /admin/socials\n+ flash 'Post Socials berhasil dihapus.'
+deactivate SocialCtrl
+
+== READ: Lihat Komentar pada Postingan ==
+
+Admin       ->  SocialCtrl      : GET /admin/socials/{social}/comments
+activate SocialCtrl
+SocialCtrl  ->  CommentModel    : $social->comments()\n->with('user:user_id,name')\n->orderBy('created_at')->get()
+activate CommentModel
+CommentModel --> SocialCtrl     : $comments (dengan nama user)
+deactivate CommentModel
+SocialCtrl  ->  CommentView     : view('admin.socials.comments',\n[social, comments])
+activate CommentView
+CommentView --> Admin           : Daftar komentar:\n- Nama user\n- Isi komentar\n- Waktu\n- Tombol "Hapus" per komentar
+deactivate CommentView
+deactivate SocialCtrl
+
+== DELETE: Hapus Komentar ==
+
+Admin       ->  SocialCtrl      : DELETE /admin/socials/{social}/comments/{comment}
+activate SocialCtrl
+SocialCtrl  ->  CommentModel    : $comment->delete()
+activate CommentModel
+CommentModel --> SocialCtrl     : deleted
+deactivate CommentModel
+SocialCtrl  --> Admin           : Redirect /admin/socials/{social}/comments\n+ flash 'Komentar berhasil dihapus.'
+deactivate SocialCtrl
+
+@enduml

@@ -1,0 +1,160 @@
+@startuml class-stepup-domain
+
+' ============================================================
+'  StepUp — Domain Class Diagram
+'  7 Model inti, skema final (post-migration), UML 2.5
+'  Generated: READ-ONLY audit of app/Models + database/migrations
+' ============================================================
+
+top to bottom direction
+
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam linetype polyline
+skinparam nodesep 45
+skinparam ranksep 55
+skinparam defaultFontName "Segoe UI"
+skinparam defaultFontSize 11
+
+skinparam class {
+    BackgroundColor     #F8FAFC
+    HeaderBackgroundColor #EFF6FF
+    BorderColor         #334155
+    FontColor           #0F172A
+    AttributeFontColor  #0F172A
+    StereotypeFontColor #64748B
+    ArrowColor          #334155
+}
+
+' ============================================================
+'  CLASSES
+' ============================================================
+
+class User <<Model>> {
+    - user_id           : bigint   {PK}
+    - name              : string
+    - email             : string
+    - email_verified_at : datetime
+    - password          : string
+    - role              : string
+    - status            : string
+    - poin              : int
+    - foto_profile      : string
+    __
+    + isAdmin()              : bool
+    + challengeParticipants() : HasMany
+    + completedChallenges()   : HasMany
+    + redemptions()           : HasMany
+    + socialPosts()           : HasMany
+    + comments()              : HasMany
+}
+
+class Challenge <<Model>> {
+    - challenge_id   : bigint  {PK}
+    - title          : string
+    - description    : text
+    - banner_image   : string
+    - challenge_type : string
+    - goal_type      : string
+    - goal_value     : int
+    - reward_points  : int
+    - badge_reward   : string
+    - start_date     : date
+    - end_date       : date
+    - status         : string
+    __
+    + participants()          : HasMany
+    + completedParticipants() : HasMany
+}
+
+class ChallengeParticipant <<Model>> {
+    - challenge_participant_id : bigint   {PK}
+    - challenge_id             : bigint   {FK}
+    - user_id                  : bigint   {FK}
+    - current_progress         : int
+    - completion_status        : string
+    - joined_at                : datetime
+    __
+    + challenge() : BelongsTo
+    + user()      : BelongsTo
+}
+
+class Reward <<Model>> {
+    - reward_id   : bigint {PK}
+    - name_reward : string
+    - description : text
+    - poin        : int
+    - gambar      : string
+    - stok        : int
+    __
+    + redemptions() : HasMany
+}
+
+class Redemption <<Model>> {
+    - redemption_id  : bigint   {PK}
+    - user_id        : bigint   {FK}
+    - reward_id      : bigint   {FK}
+    - poin_digunakan : int
+    - tanggal_redeem : datetime
+    __
+    + user()   : BelongsTo
+    + reward() : BelongsTo
+}
+
+class Social <<Model>> {
+    - social_id  : bigint  {PK}
+    - user_id    : bigint  {FK}
+    - deskripsi  : text
+    - gambar     : string
+    - langkah    : int
+    - jarak      : decimal
+    - kalori     : int
+    __
+    + user()     : BelongsTo
+    + comments() : HasMany
+}
+
+class Comment <<Model>> {
+    - comment_id : bigint {PK}
+    - social_id  : bigint {FK}
+    - user_id    : bigint {FK}
+    - komentar   : text
+    __
+    + social() : BelongsTo
+    + user()   : BelongsTo
+}
+
+' ============================================================
+'  RELATIONS
+'
+'  Cabang Kiri  : User -> ChallengeParticipant <- Challenge
+'  Cabang Tengah: User -> Redemption           <- Reward
+'  Cabang Kanan : User -> Social -> Comment
+' ============================================================
+
+' --- Cabang Kiri (Challenge domain) ---
+
+User         "1"   -down-  "0..*"  ChallengeParticipant : mengikuti >
+Challenge    "1"  *-down-  "0..*"  ChallengeParticipant : memiliki peserta >
+
+' --- Cabang Tengah (Redemption domain) ---
+
+User         "1"   -down-  "0..*"  Redemption : melakukan >
+Reward       "1"   -down-  "0..*"  Redemption : ditukar pada >
+
+' --- Cabang Kanan (Social domain) ---
+
+User         "1"  *-down-  "0..*"  Social  : membuat >
+Social       "1"  *-down-  "0..*"  Comment : memiliki >
+User         "0..1" -right- "0..*" Comment : menulis >
+
+' ============================================================
+'  LAYOUT HINTS
+'  Paksa User di tengah atas; 3 cabang domain tersebar merata
+' ============================================================
+
+Challenge    -right[hidden]- User
+User         -right[hidden]- Reward
+
+@enduml

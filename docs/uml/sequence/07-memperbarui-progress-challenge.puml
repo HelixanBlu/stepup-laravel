@@ -1,0 +1,129 @@
+@startuml 07-memperbarui-progress-challenge
+' ============================================================
+'  UC-07: Memperbarui Progress Challenge
+'  Aktor   : Pengguna
+'  Route   : POST /user/challenges/log_progress
+'            (middleware: auth, verified)
+'  Boundary: user/challenges/index.blade.php
+'            (modal "Update Progress" + JS submitProgress())
+'  Control : User\ChallengeController::logProgress()
+'  Service : ChallengeService::logProgress()
+'  Entity  : ChallengeParticipant, Challenge, User
+'  Catatan : Mode INCREMENTAL (incremental=true) — nilai
+'            ditambahkan ke current_progress (berbeda dengan
+'            mode API yang bersifat absolut)
+' ============================================================
+
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam defaultFontName "Arial"
+skinparam defaultFontSize 11
+skinparam sequenceMessageAlign center
+skinparam responseMessageBelowArrow true
+skinparam ParticipantPadding 20
+skinparam BoxPadding 10
+
+skinparam actor {
+  BackgroundColor #FFFFFF
+  BorderColor #000000
+  FontColor #000000
+}
+skinparam boundary {
+  BackgroundColor #FFFFFF
+  BorderColor #000000
+  FontColor #000000
+}
+skinparam control {
+  BackgroundColor #FFFFFF
+  BorderColor #000000
+  FontColor #000000
+}
+skinparam entity {
+  BackgroundColor #FFFFFF
+  BorderColor #000000
+  FontColor #000000
+}
+skinparam sequence {
+  ArrowColor #000000
+  LifeLineBorderColor #000000
+  LifeLineBackgroundColor #FFFFFF
+  GroupBorderColor #000000
+  GroupBackgroundColor #FFFFFF
+  GroupHeaderFontColor #000000
+  DividerBackgroundColor #FFFFFF
+  DividerBorderColor #000000
+}
+
+actor       "Pengguna"                          as Pengguna
+boundary    "user/challenges/index.blade.php\n(modal Progress + JS)"  as ChalView
+control     "User\ChallengeController"          as ChalCtrl
+control     "ChallengeService"                  as ChalSvc
+entity      "ChallengeParticipant"              as CPModel
+entity      "Challenge"                         as ChalModel
+entity      "User"                              as UserModel
+
+Pengguna    ->  ChalView        : Klik "⚡ Update Progress"\n(di kartu challenge yang sudah joined)
+activate ChalView
+ChalView    --> Pengguna        : Tampil modal:\n- Judul challenge\n- Status progress saat ini\n- Input: "Tambah progres (langkah/km/menit)"
+deactivate ChalView
+
+Pengguna    ->  ChalView        : Isi progress_value (min:1)\nlalu klik "Simpan"
+activate ChalView
+ChalView    ->  ChalCtrl        : POST /user/challenges/log_progress\n{challenge_id, progress_value}\n(fetch JS)
+deactivate ChalView
+activate ChalCtrl
+
+ChalCtrl    ->  ChalCtrl        : validate()\n[challenge_id exists, progress_value int min:1]
+
+ChalCtrl    ->  ChalSvc         : logProgress(\nchallenge_id, auth()->id(),\nprogress_value,\nincremental=true\n)
+activate ChalSvc
+
+ChalSvc     ->  ChalSvc         : DB::transaction()
+
+ChalSvc     ->  CPModel         : where(challenge_id, user_id)\n->lockForUpdate()->first()
+activate CPModel
+CPModel     --> ChalSvc         : $participant | null
+deactivate CPModel
+
+alt Belum Bergabung
+    ChalSvc --> ChalCtrl        : [error: 'not_joined']
+    ChalCtrl --> Pengguna       : JSON 404 {success:false}
+else Status = completed
+    ChalSvc --> ChalCtrl        : [error: 'already_completed']
+    ChalCtrl --> Pengguna       : JSON 422 {success:false,\n"Challenge sudah selesai."}
+else Status = in_progress
+    ChalSvc ->  ChalModel       : Challenge::find(challenge_id)
+    activate ChalModel
+    ChalModel --> ChalSvc       : $challenge (goal_value, reward_points)
+    deactivate ChalModel
+
+    ChalSvc ->  ChalSvc         : newProgress = current + value\nnewProgress = min(newProgress, goal_value)
+
+    alt newProgress >= goal_value
+        note over ChalSvc       : Challenge SELESAI\n→ see UC-09
+        ChalSvc ->  ChalSvc     : completion_status = 'completed'\njustCompleted = true
+
+        alt reward_points > 0
+            ChalSvc ->  UserModel : User::where(user_id)\n->lockForUpdate()->firstOrFail()\n->increment('poin', reward_points)
+            activate UserModel
+            UserModel --> ChalSvc : poin updated
+            deactivate UserModel
+            ChalSvc ->  ChalSvc   : pointsAwarded = reward_points
+        end
+    end
+
+    ChalSvc ->  CPModel         : $participant->current_progress = newProgress\n$participant->save()
+    activate CPModel
+    CPModel --> ChalSvc         : tersimpan
+    deactivate CPModel
+
+    ChalSvc --> ChalCtrl        : [participant->fresh(),\njustCompleted, pointsAwarded, error:null]
+    deactivate ChalSvc
+
+    ChalCtrl ->  ChalCtrl       : hitung progress_percent =\nround((current/goal)*100)
+
+    ChalCtrl --> Pengguna       : JSON 200 {\nsuccess:true,\nmessage: (justCompleted?\n"🎉 Challenge selesai! +N poin"\n: "Progress berhasil diperbarui."),\ndata: {current_progress,\ngoal_value, progress_percent,\ncompletion_status, reward_points,\njust_completed, sisa_poin}\n}\n→ JS closeModal + toast + reload
+end
+deactivate ChalCtrl
+
+@enduml

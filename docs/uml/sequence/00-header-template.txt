@@ -1,0 +1,25 @@
+HEADER TEMPLATE (paste di setiap file):
+
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam defaultFontName "Arial"
+skinparam defaultFontSize 11
+skinparam sequenceMessageAlign center
+skinparam responseMessageBelowArrow true
+skinparam ParticipantPadding 20
+skinparam BoxPadding 10
+
+skinparam actor { BackgroundColor #FFFFFF BorderColor #000000 FontColor #000000 }
+skinparam boundary { BackgroundColor #FFFFFF BorderColor #000000 FontColor #000000 }
+skinparam control { BackgroundColor #FFFFFF BorderColor #000000 FontColor #000000 }
+skinparam entity { BackgroundColor #FFFFFF BorderColor #000000 FontColor #000000 }
+skinparam sequence {
+  ArrowColor #000000
+  LifeLineBorderColor #000000
+  LifeLineBackgroundColor #FFFFFF
+  GroupBorderColor #000000
+  GroupBackgroundColor #FFFFFF
+  GroupHeaderFontColor #000000
+  DividerBackgroundColor #FFFFFF
+  DividerBorderColor #000000
+}

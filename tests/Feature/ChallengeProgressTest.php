@@ -112,14 +112,13 @@ test('web log_progress works incrementally', function () {
 
 test('api log_progress awards points when challenge completes', function () {
     $user = User::factory()->create(['poin' => 20]);
+    $token = $user->createToken('test')->plainTextToken;
     $challenge = activeChallenge(['goal_value' => 500, 'reward_points' => 200]);
     joinChallenge($challenge, $user);
 
     $this->postJson("/api/challenges/{$challenge->challenge_id}/log_progress", [
-        'challenge_id' => $challenge->challenge_id,
-        'user_id' => $user->user_id,
         'progress' => 500,
-    ])
+    ], ['Authorization' => "Bearer {$token}", 'Accept' => 'application/json'])
         ->assertOk()
         ->assertJsonPath('success', true);
 
@@ -128,6 +127,7 @@ test('api log_progress awards points when challenge completes', function () {
 
 test('api log_progress does not award points twice when already completed', function () {
     $user = User::factory()->create(['poin' => 220]);
+    $token = $user->createToken('test')->plainTextToken;
     $challenge = activeChallenge(['goal_value' => 500, 'reward_points' => 200]);
     ChallengeParticipant::create([
         'challenge_id' => $challenge->challenge_id,
@@ -137,10 +137,8 @@ test('api log_progress does not award points twice when already completed', func
     ]);
 
     $this->postJson("/api/challenges/{$challenge->challenge_id}/log_progress", [
-        'challenge_id' => $challenge->challenge_id,
-        'user_id' => $user->user_id,
         'progress' => 500,
-    ])
+    ], ['Authorization' => "Bearer {$token}", 'Accept' => 'application/json'])
         ->assertOk()
         ->assertJsonPath('success', true);
 
@@ -153,10 +151,11 @@ test('api log_progress does not award points twice when already completed', func
 
 test('updating own email via api profile does not fail unique validation', function () {
     $user = User::factory()->create(['email' => 'original@test.com']);
+    $token = $user->createToken('test')->plainTextToken;
 
     $this->postJson("/api/profile/update/{$user->user_id}", [
         'email' => 'original@test.com', // same email — should not be "taken"
-    ])
+    ], ['Authorization' => "Bearer {$token}", 'Accept' => 'application/json'])
         ->assertOk()
         ->assertJsonPath('success', true);
 });
@@ -164,10 +163,11 @@ test('updating own email via api profile does not fail unique validation', funct
 test('updating email to one already taken by another user fails', function () {
     User::factory()->create(['email' => 'taken@test.com']);
     $user = User::factory()->create(['email' => 'mine@test.com']);
+    $token = $user->createToken('test')->plainTextToken;
 
     $this->postJson("/api/profile/update/{$user->user_id}", [
         'email' => 'taken@test.com',
-    ])
+    ], ['Authorization' => "Bearer {$token}", 'Accept' => 'application/json'])
         ->assertStatus(422);
 });
 

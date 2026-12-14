@@ -1,0 +1,95 @@
+@startuml 12-melihat-leaderboard
+' ============================================================
+'  UC-12: Melihat Leaderboard
+'  Aktor   : Pengguna
+'  Route   : GET /user/socials/leaderboard
+'            (middleware: auth, verified)
+'  Trigger : Dipanggil otomatis saat halaman Socials dimuat
+'            oleh JS loadLeaderboard() di socials/index.blade.php
+'  Boundary: user/socials/index.blade.php
+'            (panel "Leaderboard Socials" kanan atas)
+'  Control : User\SocialController::leaderboard()
+'  Entity  : User
+' ============================================================
+
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam defaultFontName "Arial"
+skinparam defaultFontSize 11
+skinparam sequenceMessageAlign center
+skinparam responseMessageBelowArrow true
+skinparam ParticipantPadding 20
+skinparam BoxPadding 10
+
+skinparam actor {
+  BackgroundColor #FFFFFF
+  BorderColor #000000
+  FontColor #000000
+}
+skinparam boundary {
+  BackgroundColor #FFFFFF
+  BorderColor #000000
+  FontColor #000000
+}
+skinparam control {
+  BackgroundColor #FFFFFF
+  BorderColor #000000
+  FontColor #000000
+}
+skinparam entity {
+  BackgroundColor #FFFFFF
+  BorderColor #000000
+  FontColor #000000
+}
+skinparam sequence {
+  ArrowColor #000000
+  LifeLineBorderColor #000000
+  LifeLineBackgroundColor #FFFFFF
+  GroupBorderColor #000000
+  GroupBackgroundColor #FFFFFF
+  GroupHeaderFontColor #000000
+  DividerBackgroundColor #FFFFFF
+  DividerBorderColor #000000
+}
+
+actor       "Pengguna"                      as Pengguna
+boundary    "user/socials/index.blade.php"  as SocialView
+control     "User\SocialController"         as SocialCtrl
+entity      "User"                          as UserModel
+
+Pengguna    ->  SocialView      : GET /user/socials\n(navigasi ke halaman Socials)
+activate SocialView
+SocialView  --> Pengguna        : Render halaman (panel leaderboard\nmenampilkan "Memuat...")
+
+note over SocialView
+  JS: loadLeaderboard() dipanggil
+  otomatis saat halaman selesai dimuat
+  (bagian script INIT di bawah halaman)
+end note
+
+SocialView  ->  SocialCtrl      : GET /user/socials/leaderboard\n(fetch JS otomatis)
+deactivate SocialView
+activate SocialCtrl
+
+SocialCtrl  ->  UserModel       : User::where('role','user')\n->where('status','active')\n->orderByDesc('poin')\n->limit(10)\n->get(['user_id','name',\n'poin','foto_profile'])
+activate UserModel
+UserModel   --> SocialCtrl      : collection 10 user teratas\n(diurut berdasarkan poin)
+deactivate UserModel
+
+SocialCtrl  --> SocialView      : JSON {\nsuccess: true,\ndata: [\n  {user_id, name, poin, foto_profile},\n  ...\n]\n}
+activate SocialView
+
+SocialView  --> Pengguna        : Render panel "🏆 Leaderboard Socials":\n- Nomor urut (1-10)\n- Nama user\n- Poin (diformat ribu)\n- Warna medali (emas/perak/perunggu\n  untuk posisi 1-3)
+deactivate SocialView
+deactivate SocialCtrl
+
+note over Pengguna, UserModel
+  Kriteria leaderboard dari kode aktual:
+  - Hanya user dengan role='user' (admin dikecualikan)
+  - Hanya user dengan status='active'
+  - Diurutkan berdasarkan kolom `poin` DESC
+  - Maksimal 10 pengguna teratas
+  - Tidak ada pagination
+end note
+
+@enduml

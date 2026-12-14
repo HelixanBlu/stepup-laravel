@@ -1,0 +1,101 @@
+@startuml 05-melihat-dashboard-pengguna
+' ============================================================
+'  UC-05: Melihat Dashboard Pengguna
+'  Aktor   : Pengguna
+'  Route   : GET /user/dashboard
+'            (middleware: auth, verified)
+'  Boundary: user/dashboard.blade.php
+'  Control : User\DashboardController::index()
+'  Entity  : User, Challenge, ChallengeParticipant, Redemption, Reward
+' ============================================================
+
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam defaultFontName "Arial"
+skinparam defaultFontSize 11
+skinparam sequenceMessageAlign center
+skinparam responseMessageBelowArrow true
+skinparam ParticipantPadding 20
+skinparam BoxPadding 10
+
+skinparam actor {
+  BackgroundColor #FFFFFF
+  BorderColor #000000
+  FontColor #000000
+}
+skinparam boundary {
+  BackgroundColor #FFFFFF
+  BorderColor #000000
+  FontColor #000000
+}
+skinparam control {
+  BackgroundColor #FFFFFF
+  BorderColor #000000
+  FontColor #000000
+}
+skinparam entity {
+  BackgroundColor #FFFFFF
+  BorderColor #000000
+  FontColor #000000
+}
+skinparam sequence {
+  ArrowColor #000000
+  LifeLineBorderColor #000000
+  LifeLineBackgroundColor #FFFFFF
+  GroupBorderColor #000000
+  GroupBackgroundColor #FFFFFF
+  GroupHeaderFontColor #000000
+  DividerBackgroundColor #FFFFFF
+  DividerBorderColor #000000
+}
+
+actor       "Pengguna"                  as Pengguna
+boundary    "user/dashboard.blade.php"  as DashView
+control     "User\DashboardController"  as DashCtrl
+entity      "User"                      as UserModel
+entity      "Challenge"                 as ChallengeModel
+entity      "ChallengeParticipant"      as CPModel
+entity      "Redemption"                as RedemptionModel
+entity      "Reward"                    as RewardModel
+
+Pengguna    ->  DashCtrl        : GET /user/dashboard\n(middleware: auth, verified)
+activate DashCtrl
+
+DashCtrl    ->  UserModel       : $user = auth()->user()
+activate UserModel
+UserModel   --> DashCtrl        : User instance
+deactivate UserModel
+
+DashCtrl    ->  CPModel         : $user->challengeParticipants()->count()
+activate CPModel
+CPModel     --> DashCtrl        : $totalJoined
+deactivate CPModel
+
+DashCtrl    ->  CPModel         : $user->completedChallenges()->count()
+activate CPModel
+CPModel     --> DashCtrl        : $totalCompleted
+deactivate CPModel
+
+DashCtrl    ->  RedemptionModel : $user->redemptions()->count()
+activate RedemptionModel
+RedemptionModel --> DashCtrl    : $totalRedemptions
+deactivate RedemptionModel
+
+DashCtrl    ->  ChallengeModel  : Challenge::where('status','active')\n->withCount('participants')\n->with(['participants' where user_id])\n->orderByDesc('created_at')\n->limit(3)->get()
+activate ChallengeModel
+ChallengeModel --> DashCtrl     : $activeChallenges\n(+ is_joined, progress_percent\ndihitung di collection map)
+deactivate ChallengeModel
+
+DashCtrl    ->  RedemptionModel : $user->redemptions()\n->with('reward:reward_id,name_reward,gambar')\n->orderByDesc('tanggal_redeem')\n->limit(3)->get()
+activate RedemptionModel
+RedemptionModel --> DashCtrl    : $recentRedemptions
+deactivate RedemptionModel
+
+DashCtrl    ->  DashView        : view('user.dashboard',\n[user, totalJoined, totalCompleted,\ntotalRedemptions, activeChallenges,\nrecentRedemptions])
+activate DashView
+DashView    --> Pengguna        : Tampil:\n- Poin tersedia\n- Stat (joined/selesai/redeemed)\n- 3 Challenge aktif + progress bar\n- 3 Redeem terakhir\n- Menu cepat (Rewards, Challenges, Socials)
+deactivate DashView
+
+deactivate DashCtrl
+
+@enduml

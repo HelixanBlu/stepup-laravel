@@ -1,0 +1,100 @@
+@startuml 03-login-logout
+' ============================================================
+'  UC-03: Login & Logout
+'  Aktor   : Pengguna / Admin
+'  Routes  :
+'    GET  /login   (middleware: guest)
+'    POST /login   (middleware: guest)
+'    POST /logout  (middleware: auth)
+'  Boundary: auth/login.blade.php
+'  Control : Auth\AuthenticatedSessionController
+'  Entity  : User
+' ============================================================
+
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam defaultFontName "Arial"
+skinparam defaultFontSize 11
+skinparam sequenceMessageAlign center
+skinparam responseMessageBelowArrow true
+skinparam ParticipantPadding 20
+skinparam BoxPadding 10
+
+skinparam actor {
+  BackgroundColor #FFFFFF
+  BorderColor #000000
+  FontColor #000000
+}
+skinparam boundary {
+  BackgroundColor #FFFFFF
+  BorderColor #000000
+  FontColor #000000
+}
+skinparam control {
+  BackgroundColor #FFFFFF
+  BorderColor #000000
+  FontColor #000000
+}
+skinparam entity {
+  BackgroundColor #FFFFFF
+  BorderColor #000000
+  FontColor #000000
+}
+skinparam sequence {
+  ArrowColor #000000
+  LifeLineBorderColor #000000
+  LifeLineBackgroundColor #FFFFFF
+  GroupBorderColor #000000
+  GroupBackgroundColor #FFFFFF
+  GroupHeaderFontColor #000000
+  DividerBackgroundColor #FFFFFF
+  DividerBorderColor #000000
+}
+
+actor       "Pengguna / Admin"              as Aktor
+boundary    "login.blade.php"               as LoginView
+control     "AuthenticatedSessionController" as AuthCtrl
+entity      "User"                          as UserModel
+
+== ALUR A: Login ==
+
+Aktor       ->  AuthCtrl        : GET /login (middleware: guest)
+activate AuthCtrl
+AuthCtrl    ->  LoginView       : render form login
+LoginView   --> Aktor           : Tampil field email, password,\nremember_me + link lupa password
+deactivate AuthCtrl
+
+Aktor       ->  AuthCtrl        : POST /login\n{email, password, remember?}
+activate AuthCtrl
+
+AuthCtrl    ->  AuthCtrl        : LoginRequest::authenticate()\n[validate email+password,\nAuth::attempt()]
+
+alt Kredensial Salah (Auth::attempt gagal)
+    AuthCtrl --> Aktor          : back() + ValidationException\n"These credentials do not match..."
+else Kredensial Benar
+    AuthCtrl ->  AuthCtrl       : $request->session()->regenerate()
+
+    AuthCtrl ->  UserModel      : auth()->user()->role
+    activate UserModel
+    UserModel --> AuthCtrl      : 'admin' | 'user'
+    deactivate UserModel
+
+    alt Role = admin
+        AuthCtrl --> Aktor      : Redirect /admin/dashboard
+    else Role = user
+        AuthCtrl --> Aktor      : Redirect /user/dashboard\n(atau url.intended jika ada)
+    end
+end
+deactivate AuthCtrl
+
+== ALUR B: Logout ==
+
+Aktor       ->  AuthCtrl        : POST /logout\n(middleware: auth)
+activate AuthCtrl
+AuthCtrl    ->  AuthCtrl        : Auth::guard('web')->logout()
+AuthCtrl    ->  AuthCtrl        : $request->session()->invalidate()
+AuthCtrl    ->  AuthCtrl        : $request->session()->regenerateToken()
+AuthCtrl    --> Aktor           : Redirect /
+deactivate AuthCtrl
+
+@enduml

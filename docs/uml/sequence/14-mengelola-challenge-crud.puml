@@ -1,0 +1,162 @@
+@startuml 14-mengelola-challenge-crud
+' ============================================================
+'  UC-14: Mengelola Challenge - CRUD (Admin)
+'  Aktor   : Admin
+'  Routes  :
+'    GET    /admin/challenges           index()
+'    GET    /admin/challenges/create    create()
+'    POST   /admin/challenges           store()
+'    GET    /admin/challenges/{id}/edit edit()
+'    PUT    /admin/challenges/{id}      update()
+'    DELETE /admin/challenges/{id}      destroy()
+'  Semua: middleware(auth, verified, admin)
+'  Boundary: admin/challenges/index.blade.php
+'            admin/challenges/create.blade.php
+'            admin/challenges/edit.blade.php
+'            admin/challenges/form.blade.php
+'  Control : Admin\ChallengeController, MediaStorageService
+'  Entity  : Challenge, ChallengeParticipant
+' ============================================================
+
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam defaultFontName "Arial"
+skinparam defaultFontSize 11
+skinparam sequenceMessageAlign center
+skinparam responseMessageBelowArrow true
+skinparam ParticipantPadding 20
+skinparam BoxPadding 10
+
+skinparam actor {
+  BackgroundColor #FFFFFF
+  BorderColor #000000
+  FontColor #000000
+}
+skinparam boundary {
+  BackgroundColor #FFFFFF
+  BorderColor #000000
+  FontColor #000000
+}
+skinparam control {
+  BackgroundColor #FFFFFF
+  BorderColor #000000
+  FontColor #000000
+}
+skinparam entity {
+  BackgroundColor #FFFFFF
+  BorderColor #000000
+  FontColor #000000
+}
+skinparam sequence {
+  ArrowColor #000000
+  LifeLineBorderColor #000000
+  LifeLineBackgroundColor #FFFFFF
+  GroupBorderColor #000000
+  GroupBackgroundColor #FFFFFF
+  GroupHeaderFontColor #000000
+  DividerBackgroundColor #FFFFFF
+  DividerBorderColor #000000
+}
+
+actor       "Admin"                                     as Admin
+boundary    "admin/challenges/index.blade.php"          as IndexView
+boundary    "admin/challenges/create|edit.blade.php"    as FormView
+control     "Admin\ChallengeController"                 as ChalCtrl
+control     "MediaStorageService"                       as MediaSvc
+entity      "Challenge"                                 as ChalModel
+entity      "ChallengeParticipant"                      as CPModel
+
+== READ: Daftar Challenge ==
+
+Admin       ->  ChalCtrl        : GET /admin/challenges\n(?search=...)
+activate ChalCtrl
+ChalCtrl    ->  ChalModel       : Challenge::query()\n->withCount('participants')\n->when(search, whereRaw LOWER(title) LIKE)\n->orderByDesc('challenge_id')->get()
+activate ChalModel
+ChalModel   --> ChalCtrl        : $challenges (+ participants_count)
+deactivate ChalModel
+ChalCtrl    ->  IndexView       : view('admin.challenges.index', [challenges])
+activate IndexView
+IndexView   --> Admin           : Grid challenge + badge status\n+ tombol Tambah/Edit/Hapus
+deactivate IndexView
+deactivate ChalCtrl
+
+== CREATE: Tambah Challenge ==
+
+Admin       ->  ChalCtrl        : GET /admin/challenges/create
+activate ChalCtrl
+ChalCtrl    ->  FormView        : view('admin.challenges.create')
+FormView    --> Admin           : Form:\ntitle, description, banner_image,\nchallenge_type, goal_type,\ngoal_value, reward_points,\nbadge_reward, start_date,\nend_date, status
+deactivate ChalCtrl
+
+Admin       ->  ChalCtrl        : POST /admin/challenges\n{title, description, banner_image?,\nchallenge_type, goal_type,\ngoal_value, reward_points,\nbadge_reward?, start_date,\nend_date, status}
+activate ChalCtrl
+ChalCtrl    ->  ChalCtrl        : validatedData(request)\n[title required, goal_value int min:0,\nend_date after_or_equal:start_date, ...]
+
+alt Ada file banner_image
+    ChalCtrl -> MediaSvc        : storeChallengeBanner($file)
+    activate MediaSvc
+    MediaSvc --> ChalCtrl       : path relatif\n"challenges/{filename}"
+    deactivate MediaSvc
+end
+
+ChalCtrl    ->  ChalModel       : Challenge::create($validated)
+activate ChalModel
+ChalModel   --> ChalCtrl        : $challenge (tersimpan)
+deactivate ChalModel
+ChalCtrl    --> Admin           : Redirect /admin/challenges\n+ flash 'Challenge berhasil ditambahkan.'
+deactivate ChalCtrl
+
+== UPDATE: Edit Challenge ==
+
+Admin       ->  ChalCtrl        : GET /admin/challenges/{id}/edit
+activate ChalCtrl
+ChalCtrl    ->  ChalModel       : Challenge::findOrFail(id)
+activate ChalModel
+ChalModel   --> ChalCtrl        : $challenge
+deactivate ChalModel
+ChalCtrl    ->  FormView        : view('admin.challenges.edit', [challenge])
+FormView    --> Admin           : Form pre-filled
+deactivate ChalCtrl
+
+Admin       ->  ChalCtrl        : PUT /admin/challenges/{id}\n{field yang diubah}
+activate ChalCtrl
+ChalCtrl    ->  ChalCtrl        : validatedData(request)
+
+alt Ada file banner baru
+    ChalCtrl -> MediaSvc        : storeChallengeBanner($file, $oldPath)
+    activate MediaSvc
+    MediaSvc -> MediaSvc        : deleteChallengeBanner($oldPath)
+    MediaSvc --> ChalCtrl       : path baru
+    deactivate MediaSvc
+else remove_banner = true
+    ChalCtrl -> MediaSvc        : deleteChallengeBanner($oldPath)
+    activate MediaSvc
+    MediaSvc --> ChalCtrl       : file dihapus
+    deactivate MediaSvc
+    ChalCtrl -> ChalCtrl        : validated['banner_image'] = null
+end
+
+ChalCtrl    ->  ChalModel       : $challenge->update($validated)
+activate ChalModel
+ChalModel   --> ChalCtrl        : tersimpan
+deactivate ChalModel
+ChalCtrl    --> Admin           : Redirect /admin/challenges\n+ flash 'Challenge berhasil diperbarui.'
+deactivate ChalCtrl
+
+== DELETE: Hapus Challenge ==
+
+Admin       ->  ChalCtrl        : DELETE /admin/challenges/{id}\n(form submit + confirm dialog)
+activate ChalCtrl
+ChalCtrl    ->  ChalModel       : $challenge->delete()
+activate ChalModel
+note right : Eloquent CASCADE:\nChallengeParticipant terkait\nihapus otomatis via FK
+ChalModel   --> ChalCtrl        : deleted
+deactivate ChalModel
+ChalCtrl    ->  MediaSvc        : deleteChallengeBanner($bannerImage)
+activate MediaSvc
+MediaSvc    --> ChalCtrl        : file dihapus
+deactivate MediaSvc
+ChalCtrl    --> Admin           : Redirect /admin/challenges\n+ flash 'Challenge dan data terkait\nberhasil dihapus.'
+deactivate ChalCtrl
+
+@enduml

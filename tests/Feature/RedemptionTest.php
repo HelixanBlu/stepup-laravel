@@ -15,12 +15,12 @@ function rewardForRedemption(array $overrides = []): Reward
 
 test('redeeming a reward deducts points and stock and records the redemption', function () {
     $user = User::factory()->create(['poin' => 250]);
+    $token = $user->createToken('test')->plainTextToken;
     $reward = rewardForRedemption();
 
     $this->postJson('/api/rewards/redeem', [
-        'user_id' => $user->user_id,
         'reward_id' => $reward->reward_id,
-    ])
+    ], ['Authorization' => "Bearer {$token}", 'Accept' => 'application/json'])
         ->assertCreated()
         ->assertJsonPath('success', true)
         ->assertJsonPath('data.sisa_poin', 150);
@@ -37,12 +37,12 @@ test('redeeming a reward deducts points and stock and records the redemption', f
 
 test('a reward without stock cannot be redeemed', function () {
     $user = User::factory()->create(['poin' => 250]);
+    $token = $user->createToken('test')->plainTextToken;
     $reward = rewardForRedemption(['stok' => 0]);
 
     $this->postJson('/api/rewards/redeem', [
-        'user_id' => $user->user_id,
         'reward_id' => $reward->reward_id,
-    ])
+    ], ['Authorization' => "Bearer {$token}", 'Accept' => 'application/json'])
         ->assertStatus(422)
         ->assertJsonPath('success', false)
         ->assertJsonPath('message', 'Stok reward habis');
@@ -55,12 +55,12 @@ test('a reward without stock cannot be redeemed', function () {
 
 test('a reward cannot be redeemed without enough points', function () {
     $user = User::factory()->create(['poin' => 50]);
+    $token = $user->createToken('test')->plainTextToken;
     $reward = rewardForRedemption();
 
     $this->postJson('/api/rewards/redeem', [
-        'user_id' => $user->user_id,
         'reward_id' => $reward->reward_id,
-    ])
+    ], ['Authorization' => "Bearer {$token}", 'Accept' => 'application/json'])
         ->assertStatus(422)
         ->assertJsonPath('success', false)
         ->assertJsonPath('message', 'Poin tidak mencukupi');

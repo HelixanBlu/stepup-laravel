@@ -1,0 +1,65 @@
+@startuml 01-mendaftar-akun
+
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam defaultFontName "Arial"
+skinparam defaultFontSize 11
+skinparam sequenceMessageAlign center
+skinparam responseMessageBelowArrow true
+skinparam ParticipantPadding 25
+skinparam BoxPadding 10
+
+skinparam actor {
+  BackgroundColor #FFFFFF
+  BorderColor #000000
+  FontColor #000000
+}
+skinparam boundary {
+  BackgroundColor #FFFFFF
+  BorderColor #000000
+  FontColor #000000
+}
+skinparam control {
+  BackgroundColor #FFFFFF
+  BorderColor #000000
+  FontColor #000000
+}
+skinparam entity {
+  BackgroundColor #FFFFFF
+  BorderColor #000000
+  FontColor #000000
+}
+skinparam sequence {
+  ArrowColor #000000
+  LifeLineBorderColor #000000
+  LifeLineBackgroundColor #FFFFFF
+}
+
+actor    "Pengguna"                 as Pengguna
+boundary "Form Registrasi"          as RegisterView
+control  "RegisteredUserController" as RegCtrl
+entity   "Pengguna"                     as UserModel
+
+activate Pengguna
+Pengguna     ->  RegisterView : input nama, email, password,\ndan konfirmasi password
+activate RegisterView
+
+RegisterView ->  RegCtrl      : store()
+activate RegCtrl
+
+RegCtrl      ->  RegCtrl      : validasi data
+
+RegCtrl      ->  UserModel    : create()
+activate UserModel
+UserModel    --> RegCtrl      : konfirmasi data tersimpan
+deactivate UserModel
+
+RegCtrl      ->  RegCtrl      : autentikasi sesi login
+RegCtrl      --> RegisterView : arahkan ke dashboard pengguna
+deactivate RegCtrl
+
+RegisterView --> Pengguna     : tampilkan halaman dashboard
+deactivate RegisterView
+deactivate Pengguna
+
+@enduml
